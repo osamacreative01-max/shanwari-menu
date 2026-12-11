@@ -43,7 +43,7 @@ function OptionsEditor({ value, onChange }: { value: OptionGroup[]; onChange: (v
           {g.choices.map((c, k) => (
             <div key={c.id} className="mt-2 flex gap-2">
               <input aria-label="Choice" className="field !min-h-10" value={c.label} onChange={(e) => upd(i, { choices: g.choices.map((x, m) => (m === k ? { ...x, label: e.target.value } : x)) })} />
-              <input aria-label="Extra price in pounds" type="number" step="0.05" min="0" className="field !min-h-10 !w-28" value={c.price / 100} onChange={(e) => upd(i, { choices: g.choices.map((x, m) => (m === k ? { ...x, price: Math.round(Number(e.target.value) * 100) } : x)) })} />
+              <input aria-label="Extra price in euros" type="number" step="0.05" min="0" className="field !min-h-10 !w-28" value={c.price / 100} onChange={(e) => upd(i, { choices: g.choices.map((x, m) => (m === k ? { ...x, price: Math.round(Number(e.target.value) * 100) } : x)) })} />
               <button type="button" aria-label="Remove choice" onClick={() => upd(i, { choices: g.choices.filter((_, m) => m !== k) })} className="grid h-10 w-10 shrink-0 place-items-center rounded-full hover:bg-ink/5"><X className="h-4 w-4" /></button>
             </div>
           ))}

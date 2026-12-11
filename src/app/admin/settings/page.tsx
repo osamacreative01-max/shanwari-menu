@@ -20,7 +20,7 @@ export default function SettingsAdmin() {
   const s = useStore((st) => st.settings);
   const update = useStore((st) => st.updateSettings);
   const setZone = (i: number, p: Partial<DeliveryZone>) => update({ zones: s.zones.map((z, j) => (j === i ? { ...z, ...p } : z)) });
-  const pounds = (v: string) => Math.round(Number(v) * 100);
+  const euros = (v: string) => Math.round(Number(v) * 100);
 
   return (
     <div className="max-w-4xl">
@@ -84,15 +84,15 @@ export default function SettingsAdmin() {
               <div className="grid grid-cols-3 gap-3 sm:col-span-3">
                 <div>
                   <label className="label" htmlFor={`zf-${i}`}>Fee (€)</label>
-                  <input id={`zf-${i}`} type="number" step="0.01" min="0" className="field" value={z.fee / 100} onChange={(e) => setZone(i, { fee: pounds(e.target.value) })} />
+                  <input id={`zf-${i}`} type="number" step="0.01" min="0" className="field" value={z.fee / 100} onChange={(e) => setZone(i, { fee: euros(e.target.value) })} />
                 </div>
                 <div>
                   <label className="label" htmlFor={`zm-${i}`}>Minimum order (€)</label>
-                  <input id={`zm-${i}`} type="number" step="0.01" min="0" className="field" value={z.minOrder / 100} onChange={(e) => setZone(i, { minOrder: pounds(e.target.value) })} />
+                  <input id={`zm-${i}`} type="number" step="0.01" min="0" className="field" value={z.minOrder / 100} onChange={(e) => setZone(i, { minOrder: euros(e.target.value) })} />
                 </div>
                 <div>
                   <label className="label" htmlFor={`zx-${i}`}>Free over (€)</label>
-                  <input id={`zx-${i}`} type="number" step="0.01" min="0" className="field" value={z.freeOver ? z.freeOver / 100 : ""} onChange={(e) => setZone(i, { freeOver: e.target.value ? pounds(e.target.value) : undefined })} />
+                  <input id={`zx-${i}`} type="number" step="0.01" min="0" className="field" value={z.freeOver ? z.freeOver / 100 : ""} onChange={(e) => setZone(i, { freeOver: e.target.value ? euros(e.target.value) : undefined })} />
                 </div>
               </div>
             </div>
