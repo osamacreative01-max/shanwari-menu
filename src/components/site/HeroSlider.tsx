@@ -5,11 +5,20 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { ArrowRight, Bike, ChevronLeft, ChevronRight, Pause, Play, ShoppingBag } from "lucide-react";
 import Photo from "./Photo";
-import { Basil, Chili, Garlic, Lemon, Mushroom, Olive, Tomato } from "./Garnish";
 import { useStore } from "@/lib/store";
 import { money } from "@/lib/utils";
 
-type Piece = { C: React.ComponentType<{ className?: string }>; pos: string; size: string; fx: string; fy: string; fr: string; delay: number };
+// Real ingredient photos (Unsplash licence), cut out of their white background.
+const ING = {
+  tomato: "/img/ingredients/tomato-slice.png",
+  tomato2: "/img/ingredients/tomato-slice-2.png",
+  tomatoHalf: "/img/ingredients/tomato-half.png",
+  basil: "/img/ingredients/basil.png",
+  chili: "/img/ingredients/chili.png",
+  lemon: "/img/ingredients/lemon.png",
+};
+
+type Piece = { img: string; pos: string; size: string; fx: string; fy: string; fr: string; delay: number };
 
 const SLIDES: {
   kicker: string;
@@ -36,12 +45,12 @@ const SLIDES: {
     badge: "1 ACHETÉE = 1 OFFERTE • À EMPORTER • ",
     spin: true,
     pieces: [
-      { C: Tomato, pos: "left-[4%] top-[10%]", size: "w-20 lg:w-24", fx: "-260px", fy: "-160px", fr: "-120deg", delay: 0.5 },
-      { C: Basil, pos: "left-[16%] top-[2%]", size: "w-20 lg:w-24", fx: "-120px", fy: "-240px", fr: "90deg", delay: 0.65 },
-      { C: Chili, pos: "left-[-2%] top-[46%]", size: "w-10 lg:w-12", fx: "-300px", fy: "0px", fr: "-200deg", delay: 0.8 },
-      { C: Garlic, pos: "left-[6%] bottom-[4%]", size: "w-14 lg:w-16", fx: "-220px", fy: "220px", fr: "140deg", delay: 0.95 },
-      { C: Mushroom, pos: "right-[22%] bottom-[-2%]", size: "w-14 lg:w-16", fx: "240px", fy: "200px", fr: "160deg", delay: 0.7 },
-      { C: Olive, pos: "right-[3%] bottom-[18%]", size: "w-8 lg:w-10", fx: "260px", fy: "120px", fr: "-90deg", delay: 1.05 },
+      { img: ING.tomato, pos: "left-[4%] top-[10%]", size: "w-20 lg:w-24", fx: "-260px", fy: "-160px", fr: "-120deg", delay: 0.5 },
+      { img: ING.basil, pos: "left-[16%] top-[2%]", size: "w-20 lg:w-24", fx: "-120px", fy: "-240px", fr: "90deg", delay: 0.65 },
+      { img: ING.chili, pos: "left-[-2%] top-[46%]", size: "w-24 lg:w-28", fx: "-300px", fy: "0px", fr: "-200deg", delay: 0.8 },
+      { img: ING.tomatoHalf, pos: "left-[6%] bottom-[4%]", size: "w-14 lg:w-16", fx: "-220px", fy: "220px", fr: "140deg", delay: 0.95 },
+      { img: ING.tomato2, pos: "right-[22%] bottom-[-2%]", size: "w-14 lg:w-16", fx: "240px", fy: "200px", fr: "160deg", delay: 0.7 },
+      { img: ING.basil, pos: "right-[3%] bottom-[18%]", size: "w-12 lg:w-14", fx: "260px", fy: "120px", fr: "-90deg", delay: 1.05 },
     ],
   },
   {
@@ -56,10 +65,10 @@ const SLIDES: {
     badge: "MENU FRITES + BOISSON • SAUCE AU CHOIX • ",
     spin: false,
     pieces: [
-      { C: Tomato, pos: "left-[3%] top-[8%]", size: "w-20 lg:w-24", fx: "-240px", fy: "-200px", fr: "-140deg", delay: 0.5 },
-      { C: Chili, pos: "right-[30%] top-[-4%]", size: "w-10 lg:w-12", fx: "220px", fy: "-260px", fr: "200deg", delay: 0.65 },
-      { C: Basil, pos: "left-[0%] bottom-[10%]", size: "w-20 lg:w-24", fx: "-260px", fy: "200px", fr: "-80deg", delay: 0.8 },
-      { C: Garlic, pos: "right-[2%] bottom-[8%]", size: "w-14 lg:w-16", fx: "260px", fy: "200px", fr: "120deg", delay: 0.95 },
+      { img: ING.tomato, pos: "left-[3%] top-[8%]", size: "w-20 lg:w-24", fx: "-240px", fy: "-200px", fr: "-140deg", delay: 0.5 },
+      { img: ING.chili, pos: "right-[30%] top-[-4%]", size: "w-24 lg:w-28", fx: "220px", fy: "-260px", fr: "200deg", delay: 0.65 },
+      { img: ING.basil, pos: "left-[0%] bottom-[10%]", size: "w-20 lg:w-24", fx: "-260px", fy: "200px", fr: "-80deg", delay: 0.8 },
+      { img: ING.tomatoHalf, pos: "right-[2%] bottom-[8%]", size: "w-14 lg:w-16", fx: "260px", fy: "200px", fr: "120deg", delay: 0.95 },
     ],
   },
   {
@@ -74,11 +83,11 @@ const SLIDES: {
     badge: "FRITES • SAUCE FROMAGÈRE • GRATINÉ • ",
     spin: false,
     pieces: [
-      { C: Lemon, pos: "left-[4%] top-[6%]", size: "w-16 lg:w-20", fx: "-240px", fy: "-200px", fr: "-160deg", delay: 0.5 },
-      { C: Chili, pos: "right-[28%] top-[-2%]", size: "w-10 lg:w-12", fx: "200px", fy: "-240px", fr: "120deg", delay: 0.65 },
-      { C: Tomato, pos: "right-[0%] bottom-[14%]", size: "w-16 lg:w-20", fx: "260px", fy: "160px", fr: "200deg", delay: 0.8 },
-      { C: Olive, pos: "left-[6%] bottom-[8%]", size: "w-8 lg:w-10", fx: "-240px", fy: "220px", fr: "-60deg", delay: 0.95 },
-      { C: Basil, pos: "left-[-2%] top-[44%]", size: "w-16 lg:w-20", fx: "-300px", fy: "0px", fr: "-200deg", delay: 1.1 },
+      { img: ING.lemon, pos: "left-[4%] top-[6%]", size: "w-16 lg:w-20", fx: "-240px", fy: "-200px", fr: "-160deg", delay: 0.5 },
+      { img: ING.chili, pos: "right-[28%] top-[-2%]", size: "w-24 lg:w-28", fx: "200px", fy: "-240px", fr: "120deg", delay: 0.65 },
+      { img: ING.tomato, pos: "right-[0%] bottom-[14%]", size: "w-16 lg:w-20", fx: "260px", fy: "160px", fr: "200deg", delay: 0.8 },
+      { img: ING.basil, pos: "left-[6%] bottom-[8%]", size: "w-12 lg:w-14", fx: "-240px", fy: "220px", fr: "-60deg", delay: 0.95 },
+      { img: ING.basil, pos: "left-[-2%] top-[44%]", size: "w-16 lg:w-20", fx: "-300px", fy: "0px", fr: "-200deg", delay: 1.1 },
     ],
   },
 ];
@@ -242,14 +251,14 @@ export default function HeroSlider() {
                 </div>
               </div>
 
-              {s.pieces.map(({ C, pos, size, fx, fy, fr, delay }, k) => (
+              {s.pieces.map(({ img, pos, size, fx, fy, fr, delay }, k) => (
                 <div
                   key={k}
                   className={`fly-in absolute ${pos} ${size}`}
                   style={{ animationDelay: `${delay}s`, ["--fx" as string]: fx, ["--fy" as string]: fy, ["--fr" as string]: fr }}
                 >
                   <div className="bob drop-shadow-[0_14px_14px_rgba(0,0,0,0.5)]" style={{ animationDelay: `${k * 0.6}s` }}>
-                    <C className="h-auto w-full" />
+                    <Image src={img} alt="" width={240} height={240} sizes="140px" className="h-auto w-full" />
                   </div>
                 </div>
               ))}
