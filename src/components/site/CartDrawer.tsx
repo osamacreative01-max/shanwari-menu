@@ -115,7 +115,7 @@ export default function CartDrawer() {
                   <span className="tabular-nums">−{money(deal.discount)}</span>
                 </div>
               )}
-              <p className="mt-1 text-xs text-muted">Prix TTC. Les frais de livraison sont ajoutés à la commande.</p>
+              <p className="mt-1 text-xs text-muted">{type === "delivery" ? "Prix TTC. Livraison calculée selon votre code postal." : "Prix TTC. À retirer au restaurant."}</p>
               <Link href="/checkout" onClick={() => setOpen(false)} className="btn btn-primary mt-4 w-full">
                 Commander
               </Link>

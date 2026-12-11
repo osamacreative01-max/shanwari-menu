@@ -7,6 +7,8 @@ const FIELDS: { key: keyof Settings; label: string; long?: boolean }[] = [
   { key: "name", label: "Restaurant name" },
   { key: "tagline", label: "Tagline" },
   { key: "area", label: "Area shown on the site" },
+  { key: "address", label: "Address (shown in the footer and for collection)" },
+  { key: "phone", label: "Phone number" },
   { key: "email", label: "Contact email" },
   { key: "banner", label: "Top banner (leave empty to hide)" },
   { key: "heroTitle", label: "Home page headline", long: true },

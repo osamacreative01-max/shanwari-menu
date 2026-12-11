@@ -12,7 +12,6 @@ export default function Reports() {
 
   const sales = today.reduce((s, o) => s + o.total, 0);
   const vat = today.reduce((s, o) => s + o.vat, 0);
-  const tips = today.reduce((s, o) => s + o.tip, 0);
   const avg = today.length ? Math.round(sales / today.length) : 0;
   const delivery = today.filter((o) => o.type === "delivery").length;
 
@@ -27,7 +26,6 @@ export default function Reports() {
     { label: "Average order", value: money(avg) },
     { label: "Delivery / collection", value: `${delivery} / ${today.length - delivery}` },
     { label: "VAT included", value: money(vat) },
-    { label: "Tips for staff", value: money(tips) },
   ];
 
   return (

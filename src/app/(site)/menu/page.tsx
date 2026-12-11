@@ -89,7 +89,7 @@ export default function MenuPage() {
       <div className="doodles"><div className="wrap py-14">
         {cats.length === 0 && <p className="py-20 text-center text-lg text-muted">Aucun plat ne correspond à ces filtres. Retirez-en un.</p>}
         {cats.map((c) => (
-          <section key={c.id} id={c.id} className="mb-16">
+          <section key={c.id} id={c.id} className="mb-16 scroll-mt-[190px]">
             <h2 className="font-display mb-7 text-6xl">{c.name}</h2>
             {c.id.startsWith("pizza") ? (
               <PizzaList items={visible.filter((m) => m.categoryId === c.id)} showSizes={c.id === cats.find((x) => x.id.startsWith("pizza"))?.id} />
