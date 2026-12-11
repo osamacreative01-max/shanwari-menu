@@ -23,7 +23,7 @@ Open http://localhost:3000. The dashboard is at `/admin`. The local password is
    paste everything in `supabase/schema.sql` and press **Run**. This creates the
    tables and the `dishes` photo bucket.
 2. In Supabase open **Project Settings → API** and copy the **Project URL** and
-   the **service_role** key. Keep the service_role key secret.
+   the **secret** key (or the legacy **service_role** key). Keep it secret.
 3. **Vercel**: import this GitHub repo. Before you deploy, add these under
    **Environment Variables**:
 

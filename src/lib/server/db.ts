@@ -28,6 +28,10 @@ const SB_URL = process.env.SUPABASE_URL?.replace(/\/$/, "");
 const SB_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY;
 export const usingSupabase = Boolean(SB_URL && SB_KEY);
 
+/* Old service_role keys are JWTs and go in Authorization too; new sb_secret_ keys only go in apikey. */
+const authHeaders = (): Record<string, string> =>
+  SB_KEY?.startsWith("eyJ") ? { apikey: SB_KEY, Authorization: `Bearer ${SB_KEY}` } : { apikey: SB_KEY ?? "" };
+
 export class StorageNotConfigured extends Error {
   constructor() {
     super("No database is connected. Add SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY in Vercel, then redeploy.");
@@ -41,8 +45,7 @@ async function sb(pathname: string, init: RequestInit = {}) {
     ...init,
     cache: "no-store",
     headers: {
-      apikey: SB_KEY!,
-      Authorization: `Bearer ${SB_KEY}`,
+      ...authHeaders(),
       "Content-Type": "application/json",
       ...(init.headers ?? {}),
     },
@@ -164,7 +167,7 @@ export async function uploadImage(file: File): Promise<string> {
   if (usingSupabase) {
     const res = await fetch(`${SB_URL}/storage/v1/object/dishes/${name}`, {
       method: "POST",
-      headers: { apikey: SB_KEY!, Authorization: `Bearer ${SB_KEY}`, "Content-Type": file.type || "image/jpeg", "x-upsert": "true" },
+      headers: { ...authHeaders(), "Content-Type": file.type || "image/jpeg", "x-upsert": "true" },
       body: bytes,
     });
     if (!res.ok) throw new Error(`Upload failed: ${await res.text()}`);
