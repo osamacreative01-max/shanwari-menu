@@ -1,11 +1,32 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { Check } from "lucide-react";
 import { useHydrated, useStore } from "@/lib/store";
 import { cx, gbp } from "@/lib/utils";
-import type { OrderStatus } from "@/lib/types";
+import type { Order, OrderStatus } from "@/lib/types";
+
+/** Fetches the order from the server and checks again every 5 seconds. undefined = loading, null = not found. */
+function useTrackedOrder(id?: string) {
+  const [order, setOrder] = useState<Order | null | undefined>(undefined);
+  useEffect(() => {
+    if (!id) return;
+    let live = true;
+    const load = () =>
+      fetch(`/api/orders/${id}`, { cache: "no-store" })
+        .then((r) => (r.ok ? r.json() : { order: null }))
+        .then((d) => live && setOrder(d.order ?? null))
+        .catch(() => {});
+    load();
+    const t = setInterval(load, 5000);
+    return () => {
+      live = false;
+      clearInterval(t);
+    };
+  }, [id]);
+  return id ? order : null;
+}
 
 const FLOW: Record<"delivery" | "collection", { s: OrderStatus; label: string }[]> = {
   delivery: [
@@ -26,12 +47,13 @@ const FLOW: Record<"delivery" | "collection", { s: OrderStatus; label: string }[
 
 export default function OrderPage() {
   const hydrated = useHydrated();
-  const orders = useStore((s) => s.orders);
   const lastId = useStore((s) => s.lastOrderId);
   const settings = useStore((s) => s.settings);
-  useEffect(() => window.scrollTo(0, 0), []);
-  if (!hydrated) return <div className="min-h-[70vh]" />;
-  const order = orders.find((o) => o.id === lastId);
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, []);
+  const order = useTrackedOrder(hydrated ? lastId : undefined);
+  if (!hydrated || order === undefined) return <div className="min-h-[70vh]" />;
 
   if (!order)
     return (

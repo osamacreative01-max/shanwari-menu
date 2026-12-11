@@ -7,6 +7,7 @@ import { CreditCard, Banknote, Lock } from "lucide-react";
 import { useHydrated, useStore } from "@/lib/store";
 import { cartSubtotal, cx, gbp, isOpenNow, parsePostcode, timeSlots, vatIncluded, zoneFor } from "@/lib/utils";
 import { OrderTypeToggle } from "@/components/site/CartDrawer";
+import type { Promo } from "@/lib/types";
 
 const TIPS = [0, 10, 12.5, 15];
 const UK_MOBILE = /^(\+44\s?7\d{3}|07\d{3})\s?\d{3}\s?\d{3}$/;
@@ -15,23 +16,23 @@ export default function Checkout() {
   const hydrated = useHydrated();
   const router = useRouter();
   const st = useStore();
-  const { cart, settings: s, orderType, promos } = st;
+  const { cart, settings: s, orderType } = st;
 
   const [f, setF] = useState({ name: "", phone: "", email: "", address: "", postcode: "", allergy: "" });
   const [slot, setSlot] = useState("ASAP");
   const [tipPct, setTipPct] = useState(0);
   const [promoInput, setPromoInput] = useState("");
-  const [promo, setPromo] = useState<string | undefined>();
+  const [promoObj, setPromoObj] = useState<Promo | undefined>();
   const [promoMsg, setPromoMsg] = useState("");
   const [payment, setPayment] = useState<"card" | "cash">("card");
   const [terms, setTerms] = useState(false);
   const [marketing, setMarketing] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [paying, setPaying] = useState(false);
+  const [submitError, setSubmitError] = useState("");
 
   const subtotal = cartSubtotal(cart);
   const zone = orderType === "delivery" ? zoneFor(f.postcode, s.zones) : null;
-  const promoObj = promos.find((p) => p.code === promo && p.active);
   const discount = promoObj && subtotal >= promoObj.minOrder ? Math.round((subtotal * promoObj.percent) / 100) : 0;
   const deliveryFee = orderType === "delivery" && zone ? (zone.freeOver && subtotal >= zone.freeOver ? 0 : zone.fee) : 0;
   const tip = Math.round(((subtotal - discount) * tipPct) / 100);
@@ -58,11 +59,13 @@ export default function Checkout() {
       </section>
     );
 
-  const applyPromo = () => {
-    const p = promos.find((x) => x.code === promoInput.trim().toUpperCase());
-    if (!p || !p.active) return setPromoMsg("That code isn’t valid.");
+  const applyPromo = async () => {
+    const res = await fetch("/api/promo", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ code: promoInput }) });
+    const data = await res.json().catch(() => ({}));
+    const p: Promo | undefined = data.promo;
+    if (!p) return setPromoMsg(data.error || "That code isn’t valid.");
     if (subtotal < p.minOrder) return setPromoMsg(`This code needs a ${gbp(p.minOrder)} minimum order.`);
-    setPromo(p.code);
+    setPromoObj(p);
     setPromoMsg(`${p.percent}% off applied.`);
   };
 
@@ -85,32 +88,32 @@ export default function Checkout() {
       return;
     }
     setPaying(true);
-    // Production: create a Stripe PaymentIntent on the server and confirm it here
-    // (Apple Pay / Google Pay / card with 3-D Secure). The demo just waits.
-    await new Promise((r) => setTimeout(r, 900));
-    st.placeOrder({
-      type: orderType,
-      lines: cart,
-      subtotal,
-      deliveryFee,
-      discount,
-      tip,
-      total,
-      vat,
-      promo: discount ? promo : undefined,
-      customer: {
-        name: f.name.trim(),
-        phone: f.phone.trim(),
-        email: f.email.trim(),
-        address: orderType === "delivery" ? f.address.trim() : undefined,
-        postcode: orderType === "delivery" ? parsePostcode(f.postcode)?.formatted : undefined,
-      },
-      allergyNote: f.allergy.trim() || undefined,
-      slot,
-      payment,
-      marketingOptIn: marketing,
-    });
-    router.push("/order");
+    setSubmitError("");
+    try {
+      // Production: confirm a Stripe payment (Apple Pay / Google Pay / card with 3-D Secure) before this.
+      // The server works the prices out again from the live menu.
+      await st.placeOrder({
+        type: orderType,
+        lines: cart,
+        promo: discount ? promoObj?.code : undefined,
+        tipPercent: tipPct,
+        slot,
+        payment,
+        marketingOptIn: marketing,
+        allergyNote: f.allergy.trim() || undefined,
+        customer: {
+          name: f.name.trim(),
+          phone: f.phone.trim(),
+          email: f.email.trim(),
+          address: orderType === "delivery" ? f.address.trim() : undefined,
+          postcode: orderType === "delivery" ? f.postcode : undefined,
+        },
+      });
+      router.push("/order");
+    } catch (e) {
+      setSubmitError((e as Error).message);
+      setPaying(false);
+    }
   };
 
   const field = (id: keyof typeof f, label: string, props: React.InputHTMLAttributes<HTMLInputElement> = {}) => (
@@ -244,7 +247,7 @@ export default function Checkout() {
           {promoMsg && <p className="mt-2 text-sm font-semibold" role="status">{promoMsg}</p>}
           <dl className="mt-5 space-y-2 border-t border-line pt-4 text-sm">
             <div className="flex justify-between"><dt>Subtotal</dt><dd className="tabular-nums">{gbp(subtotal)}</dd></div>
-            {discount > 0 && <div className="flex justify-between text-leaf"><dt>Discount ({promo})</dt><dd className="tabular-nums">−{gbp(discount)}</dd></div>}
+            {discount > 0 && <div className="flex justify-between text-leaf"><dt>Discount ({promoObj?.code})</dt><dd className="tabular-nums">−{gbp(discount)}</dd></div>}
             {orderType === "delivery" && <div className="flex justify-between"><dt>Delivery</dt><dd className="tabular-nums">{zone ? (deliveryFee ? gbp(deliveryFee) : "Free") : "Enter postcode"}</dd></div>}
             {tip > 0 && <div className="flex justify-between"><dt>Tip</dt><dd className="tabular-nums">{gbp(tip)}</dd></div>}
             <div className="flex justify-between border-t border-line pt-3 text-lg font-bold"><dt>Total</dt><dd className="tabular-nums">{gbp(total)}</dd></div>
@@ -253,6 +256,7 @@ export default function Checkout() {
           <button className="btn btn-primary mt-6 w-full" disabled={blocked || paying}>
             {paying ? "Placing order…" : `Pay ${gbp(total)} and place order`}
           </button>
+          {submitError && <p role="alert" className="mt-3 rounded-xl bg-ember/10 p-3 text-sm font-semibold text-ember-dark">{submitError}</p>}
         </aside>
       </form>
     </section>

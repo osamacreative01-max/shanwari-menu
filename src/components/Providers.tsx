@@ -2,7 +2,7 @@
 
 import { useEffect } from "react";
 import { usePathname } from "next/navigation";
-import { useCrossTabSync } from "@/lib/store";
+import { useSiteSync } from "@/lib/store";
 
 /** Adds `.in` to every `.reveal` block as it scrolls into view. */
 function useReveal() {
@@ -25,7 +25,7 @@ function useReveal() {
 }
 
 export default function Providers({ children }: { children: React.ReactNode }) {
-  useCrossTabSync();
+  useSiteSync();
   useReveal();
   return <>{children}</>;
 }

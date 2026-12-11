@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { Plus, Pencil, Trash2, X } from "lucide-react";
-import { useStore } from "@/lib/store";
+import { uploadPhoto, useStore } from "@/lib/store";
 import { cx, gbp } from "@/lib/utils";
 import { ALLERGENS, DIETARY, type MenuItem, type OptionGroup } from "@/lib/types";
 import Photo from "@/components/site/Photo";
@@ -63,6 +63,7 @@ function Editor({ item, onClose }: { item: MenuItem; onClose: () => void }) {
   const menu = useStore((s) => s.menu);
   const [d, setD] = useState<MenuItem>(item);
   const [err, setErr] = useState("");
+  const [uploading, setUploading] = useState(false);
   const set = (p: Partial<MenuItem>) => setD((x) => ({ ...x, ...p }));
   const toggle = <T,>(arr: T[], v: T) => (arr.includes(v) ? arr.filter((x) => x !== v) : [...arr, v]);
 
@@ -70,6 +71,7 @@ function Editor({ item, onClose }: { item: MenuItem; onClose: () => void }) {
     e.preventDefault();
     if (!d.name.trim()) return setErr("Give the dish a name.");
     if (d.price <= 0) return setErr("Set a price above £0.");
+    if (uploading) return setErr("Wait for the photo to finish uploading.");
     if (!d.image) return setErr("Add a photo of the dish.");
     let id = d.id || slug(d.name);
     if (!d.id && menu.some((m) => m.id === id)) id += "-" + Math.random().toString(36).slice(2, 5);
@@ -125,24 +127,30 @@ function Editor({ item, onClose }: { item: MenuItem; onClose: () => void }) {
               <div className="relative aspect-square overflow-hidden rounded-2xl bg-paper">
                 {d.image && <Photo src={d.image} alt={d.name || "Dish photo"} sizes="260px" />}
               </div>
-              <label className="btn btn-ghost btn-sm mt-3 w-full cursor-pointer">
-                Upload photo
+              <label className={cx("btn btn-ghost btn-sm mt-3 w-full cursor-pointer", uploading && "pointer-events-none opacity-60")}>
+                {uploading ? "Uploading…" : "Upload photo"}
                 <input
                   type="file"
-                  accept="image/*"
+                  accept="image/jpeg,image/png,image/webp,image/avif"
                   className="sr-only"
-                  onChange={(e) => {
+                  onChange={async (e) => {
                     const f = e.target.files?.[0];
+                    e.target.value = "";
                     if (!f) return;
-                    // Sample: kept in the browser. Live site: uploaded to Supabase Storage.
-                    const r = new FileReader();
-                    r.onload = () => set({ image: String(r.result) });
-                    r.readAsDataURL(f);
+                    setUploading(true);
+                    setErr("");
+                    try {
+                      set({ image: await uploadPhoto(f) });
+                    } catch (x) {
+                      setErr((x as Error).message);
+                    } finally {
+                      setUploading(false);
+                    }
                   }}
                 />
               </label>
               <label className="label mt-3" htmlFor="img">Or paste a photo link</label>
-              <input id="img" className="field" placeholder="https://…/dish.jpg" value={d.image.startsWith("data:") ? "" : d.image} onChange={(e) => set({ image: e.target.value.trim() })} />
+              <input id="img" className="field" placeholder="https://…/dish.jpg" value={d.image.startsWith("data:") || d.image.startsWith("/") ? "" : d.image} onChange={(e) => set({ image: e.target.value.trim() })} />
             </div>
           </div>
 

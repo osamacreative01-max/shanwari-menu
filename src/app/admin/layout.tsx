@@ -2,10 +2,10 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { ClipboardList, UtensilsCrossed, Settings, Type, Tag, BarChart3, ExternalLink, LogOut } from "lucide-react";
 import { Logo } from "@/components/site/Header";
-import { useHydrated, useStore } from "@/lib/store";
+import { useStore } from "@/lib/store";
 import { cx } from "@/lib/utils";
 
 const NAV = [
@@ -17,51 +17,88 @@ const NAV = [
   { href: "/admin/reports", label: "Reports", icon: BarChart3 },
 ];
 
-const DEMO_PIN = "1234"; // production: Supabase Auth with staff roles
-
 function Login({ onIn }: { onIn: () => void }) {
-  const [pin, setPin] = useState("");
+  const [password, setPassword] = useState("");
   const [err, setErr] = useState("");
+  const [busy, setBusy] = useState(false);
   return (
     <div className="grid min-h-screen place-items-center bg-char p-6">
       <form
         className="w-full max-w-sm rounded-3xl bg-paper p-8"
-        onSubmit={(e) => {
+        onSubmit={async (e) => {
           e.preventDefault();
-          if (pin === DEMO_PIN) {
-            sessionStorage.setItem("eo-admin", "1");
-            onIn();
-          } else setErr("Wrong PIN.");
+          setBusy(true);
+          setErr("");
+          const res = await fetch("/api/admin/login", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ password }) });
+          const data = await res.json().catch(() => ({}));
+          setBusy(false);
+          if (res.ok) onIn();
+          else setErr(data.error || "Couldn’t sign in.");
         }}
       >
         <Logo />
         <h1 className="font-display mt-6 text-3xl font-semibold">Restaurant dashboard</h1>
-        <label htmlFor="pin" className="label mt-6">Staff PIN</label>
-        <input id="pin" type="password" inputMode="numeric" className="field" value={pin} onChange={(e) => setPin(e.target.value)} autoFocus />
-        {err && <p className="mt-2 text-sm font-semibold text-ember-dark">{err}</p>}
-        <p className="mt-2 text-xs text-muted">Sample PIN: 1234</p>
-        <button className="btn btn-primary mt-6 w-full">Sign in</button>
+        <label htmlFor="pw" className="label mt-6">Staff password</label>
+        <input id="pw" type="password" autoComplete="current-password" className="field" value={password} onChange={(e) => setPassword(e.target.value)} autoFocus />
+        {err && <p role="alert" className="mt-2 text-sm font-semibold text-ember-dark">{err}</p>}
+        <button className="btn btn-primary mt-6 w-full" disabled={busy}>{busy ? "Signing in…" : "Sign in"}</button>
       </form>
     </div>
   );
 }
 
+/** Shows whether the last change reached the server. */
+function SaveBadge() {
+  const save = useStore((s) => s.save);
+  if (save.status === "idle") return null;
+  return (
+    <div
+      role="status"
+      className={cx(
+        "fixed bottom-5 right-5 z-50 max-w-sm rounded-full px-4 py-2 text-sm font-semibold shadow-lg",
+        save.status === "error" ? "rounded-2xl bg-red-600 text-white" : save.status === "saving" ? "bg-ink text-white" : "bg-leaf text-white",
+      )}
+    >
+      {save.status === "saving" ? "Saving…" : save.status === "saved" ? "Saved. Live on the website." : `Not saved: ${save.message}`}
+    </div>
+  );
+}
+
+type Me = { admin: boolean; database: "supabase" | "local" | "none" };
+
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
   const path = usePathname();
-  const hydrated = useHydrated();
-  const stored = useSyncExternalStore(
-    () => () => {},
-    () => sessionStorage.getItem("eo-admin") === "1",
-    () => null,
-  );
-  const [signedIn, setAuthed] = useState<boolean | null>(null);
-  const authed = signedIn ?? stored;
+  const [me, setMe] = useState<Me | null>(null);
   const newCount = useStore((s) => s.orders.filter((o) => o.status === "new").length);
   const busy = useStore((s) => s.settings.busy);
   const update = useStore((s) => s.updateSettings);
 
-  if (authed === null || !hydrated) return <div className="min-h-screen bg-char" />;
-  if (!authed) return <Login onIn={() => setAuthed(true)} />;
+  const checkMe = useCallback(() => {
+    fetch("/api/admin/me", { cache: "no-store" })
+      .then((r) => r.json())
+      .then(setMe)
+      .catch(() => setMe({ admin: false, database: "none" }));
+  }, []);
+
+  useEffect(() => {
+    checkMe();
+    const out = () => setMe((m) => (m ? { ...m, admin: false } : m));
+    window.addEventListener("eo:signed-out", out);
+    return () => window.removeEventListener("eo:signed-out", out);
+  }, [checkMe]);
+
+  // Orders refresh every 5 seconds while the dashboard is open.
+  useEffect(() => {
+    if (!me?.admin) return;
+    const load = () => useStore.getState().loadOrders().catch(() => {});
+    load();
+    useStore.getState().loadPromos().catch(() => {});
+    const t = setInterval(load, 5000);
+    return () => clearInterval(t);
+  }, [me?.admin]);
+
+  if (!me) return <div className="min-h-screen bg-char" />;
+  if (!me.admin) return <Login onIn={checkMe} />;
 
   return (
     <div className="min-h-screen bg-[#f3efe8] lg:grid lg:grid-cols-[260px_1fr]">
@@ -96,9 +133,9 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
             <ExternalLink className="h-4 w-4" /> View website
           </Link>
           <button
-            onClick={() => {
-              sessionStorage.removeItem("eo-admin");
-              setAuthed(false);
+            onClick={async () => {
+              await fetch("/api/admin/logout", { method: "POST" });
+              setMe({ ...me, admin: false });
             }}
             className="flex min-h-11 w-full items-center gap-2 rounded-xl px-3 text-sm text-white/70 hover:text-white"
           >
@@ -106,7 +143,15 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
           </button>
         </div>
       </aside>
-      <main id="main" className="min-w-0 p-5 lg:p-10">{children}</main>
+      <main id="main" className="min-w-0 p-5 lg:p-10">
+        {me.database === "none" && (
+          <p role="alert" className="mb-6 rounded-2xl bg-red-600 p-4 text-sm font-semibold text-white">
+            No database is connected, so changes can’t be saved. Add the Supabase keys in Vercel (see README), then redeploy.
+          </p>
+        )}
+        {children}
+      </main>
+      <SaveBadge />
     </div>
   );
 }

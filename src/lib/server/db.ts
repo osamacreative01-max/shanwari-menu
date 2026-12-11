@@ -1,0 +1,178 @@
+import "server-only";
+import { promises as fs } from "fs";
+import path from "path";
+import { seedCategories, seedMenu, seedPromos, seedSettings } from "@/lib/seed";
+import type { Category, MenuItem, Order, OrderStatus, Promo, Settings } from "@/lib/types";
+
+/*
+ * Storage for everything the restaurant edits, plus orders.
+ *
+ * - With SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY set (production on Vercel),
+ *   data lives in Supabase (Postgres + Storage). See supabase/schema.sql.
+ * - Without them (local development), data lives in .data/db.json and photo
+ *   uploads in public/uploads.
+ */
+
+export type SiteData = {
+  categories: Category[];
+  menu: MenuItem[];
+  settings: Settings;
+  promos: Promo[];
+};
+export type DataKey = keyof SiteData;
+export const DATA_KEYS: DataKey[] = ["categories", "menu", "settings", "promos"];
+
+const SEED: SiteData = { categories: seedCategories, menu: seedMenu, settings: seedSettings, promos: seedPromos };
+
+const SB_URL = process.env.SUPABASE_URL?.replace(/\/$/, "");
+const SB_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY;
+export const usingSupabase = Boolean(SB_URL && SB_KEY);
+
+export class StorageNotConfigured extends Error {
+  constructor() {
+    super("No database is connected. Add SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY in Vercel, then redeploy.");
+  }
+}
+
+/* ---------------- Supabase (REST, no SDK needed) ---------------- */
+
+async function sb(pathname: string, init: RequestInit = {}) {
+  const res = await fetch(`${SB_URL}${pathname}`, {
+    ...init,
+    cache: "no-store",
+    headers: {
+      apikey: SB_KEY!,
+      Authorization: `Bearer ${SB_KEY}`,
+      "Content-Type": "application/json",
+      ...(init.headers ?? {}),
+    },
+  });
+  if (!res.ok) throw new Error(`Supabase ${res.status}: ${await res.text()}`);
+  const text = await res.text();
+  return text ? JSON.parse(text) : null;
+}
+
+/* ---------------- local file fallback ---------------- */
+
+const FILE = path.join(process.cwd(), ".data", "db.json");
+type FileDb = Partial<SiteData> & { orders?: Order[] };
+
+async function readFile(): Promise<FileDb> {
+  try {
+    return JSON.parse(await fs.readFile(FILE, "utf8"));
+  } catch {
+    return {};
+  }
+}
+async function writeFile(db: FileDb) {
+  if (process.env.VERCEL) throw new StorageNotConfigured();
+  await fs.mkdir(path.dirname(FILE), { recursive: true });
+  await fs.writeFile(FILE, JSON.stringify(db, null, 2));
+}
+
+/* ---------------- site data ---------------- */
+
+export async function getSiteData(): Promise<SiteData> {
+  if (usingSupabase) {
+    const rows: { key: DataKey; value: unknown }[] = await sb("/rest/v1/site_data?select=key,value");
+    const out = { ...SEED } as Record<DataKey, unknown>;
+    rows.forEach((r) => {
+      if (DATA_KEYS.includes(r.key)) out[r.key] = r.value;
+    });
+    return out as SiteData;
+  }
+  const db = await readFile();
+  return {
+    categories: db.categories ?? SEED.categories,
+    menu: db.menu ?? SEED.menu,
+    settings: { ...SEED.settings, ...(db.settings ?? {}) },
+    promos: db.promos ?? SEED.promos,
+  };
+}
+
+export async function saveSiteData<K extends DataKey>(key: K, value: SiteData[K]) {
+  if (usingSupabase) {
+    await sb("/rest/v1/site_data", {
+      method: "POST",
+      headers: { Prefer: "resolution=merge-duplicates" },
+      body: JSON.stringify([{ key, value, updated_at: new Date().toISOString() }]),
+    });
+    return;
+  }
+  const db = await readFile();
+  db[key] = value;
+  await writeFile(db);
+}
+
+export const seedData = () => SEED;
+
+/* ---------------- orders ---------------- */
+
+type OrderRow = { id: string; number: number; status: OrderStatus; created_at: string; data: Omit<Order, "id" | "number" | "status" | "createdAt"> };
+const fromRow = (r: OrderRow): Order => ({ ...r.data, id: r.id, number: r.number, status: r.status, createdAt: Date.parse(r.created_at) });
+
+export async function createOrder(data: Omit<Order, "id" | "number" | "createdAt" | "status">): Promise<Order> {
+  const id = crypto.randomUUID().replace(/-/g, "").slice(0, 12);
+  if (usingSupabase) {
+    const rows: OrderRow[] = await sb("/rest/v1/orders", {
+      method: "POST",
+      headers: { Prefer: "return=representation" },
+      body: JSON.stringify({ id, status: "new", data }),
+    });
+    return fromRow(rows[0]);
+  }
+  const db = await readFile();
+  const orders = db.orders ?? [];
+  const order: Order = { ...data, id, number: 1001 + orders.length, createdAt: Date.now(), status: "new" };
+  db.orders = [order, ...orders];
+  await writeFile(db);
+  return order;
+}
+
+export async function getOrder(id: string): Promise<Order | null> {
+  if (usingSupabase) {
+    const rows: OrderRow[] = await sb(`/rest/v1/orders?id=eq.${encodeURIComponent(id)}&select=*`);
+    return rows[0] ? fromRow(rows[0]) : null;
+  }
+  return (await readFile()).orders?.find((o) => o.id === id) ?? null;
+}
+
+export async function listOrders(limit = 300): Promise<Order[]> {
+  if (usingSupabase) {
+    const rows: OrderRow[] = await sb(`/rest/v1/orders?select=*&order=created_at.desc&limit=${limit}`);
+    return rows.map(fromRow);
+  }
+  return ((await readFile()).orders ?? []).slice(0, limit);
+}
+
+export async function setOrderStatus(id: string, status: OrderStatus) {
+  if (usingSupabase) {
+    await sb(`/rest/v1/orders?id=eq.${encodeURIComponent(id)}`, { method: "PATCH", body: JSON.stringify({ status }) });
+    return;
+  }
+  const db = await readFile();
+  db.orders = (db.orders ?? []).map((o) => (o.id === id ? { ...o, status } : o));
+  await writeFile(db);
+}
+
+/* ---------------- photo uploads ---------------- */
+
+export async function uploadImage(file: File): Promise<string> {
+  const ext = (file.name.split(".").pop() || "jpg").toLowerCase().replace(/[^a-z0-9]/g, "");
+  const name = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
+  const bytes = Buffer.from(await file.arrayBuffer());
+  if (usingSupabase) {
+    const res = await fetch(`${SB_URL}/storage/v1/object/dishes/${name}`, {
+      method: "POST",
+      headers: { apikey: SB_KEY!, Authorization: `Bearer ${SB_KEY}`, "Content-Type": file.type || "image/jpeg", "x-upsert": "true" },
+      body: bytes,
+    });
+    if (!res.ok) throw new Error(`Upload failed: ${await res.text()}`);
+    return `${SB_URL}/storage/v1/object/public/dishes/${name}`;
+  }
+  if (process.env.VERCEL) throw new StorageNotConfigured();
+  const dir = path.join(process.cwd(), "public", "uploads");
+  await fs.mkdir(dir, { recursive: true });
+  await fs.writeFile(path.join(dir, name), bytes);
+  return `/uploads/${name}`;
+}

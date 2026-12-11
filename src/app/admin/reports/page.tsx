@@ -62,8 +62,8 @@ export default function Reports() {
 
       <section className="mt-10 rounded-2xl border border-line p-6">
         <h2 className="text-lg font-bold">Sample data</h2>
-        <p className="mt-1 text-sm text-muted">Puts the menu, settings and orders back to how the sample started.</p>
-        <button onClick={() => confirm("Reset all sample data?") && reset()} className="btn btn-ghost btn-sm mt-4">Reset sample data</button>
+        <p className="mt-1 text-sm text-muted">Puts the menu, categories, settings and promo codes back to how the sample started. Orders are kept.</p>
+        <button onClick={() => confirm("Reset the menu and settings to the sample? Your changes will be lost.") && reset()} className="btn btn-ghost btn-sm mt-4">Reset sample data</button>
       </section>
     </div>
   );
