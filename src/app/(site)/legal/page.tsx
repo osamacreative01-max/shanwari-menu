@@ -1,19 +1,39 @@
+"use client";
+
+import { useStore } from "@/lib/store";
+
 export default function LegalPage() {
+  const s = useStore((st) => st.settings);
   return (
     <section className="wrap max-w-3xl py-16 leading-relaxed">
-      <h1 className="font-display text-5xl font-semibold">The small print</h1>
+      <h1 className="font-display text-5xl font-semibold">Informations légales</h1>
       <p className="mt-4 rounded-2xl bg-gold/20 p-4 text-sm font-semibold">
-        Sample text. The restaurant’s solicitor or a template service should supply the final wording before launch.
+        Texte provisoire. Le restaurant doit compléter et faire valider ces mentions (raison sociale, SIRET, hébergeur) avant la mise en ligne.
       </p>
 
-      <h2 id="terms" className="font-display mt-12 text-3xl font-semibold">Terms of sale</h2>
-      <p className="mt-3">Your order is a contract once we accept it in the kitchen. Because food is perishable and made to order, the 14-day cancellation right under the Consumer Contracts Regulations does not apply. If something is wrong with your food, tell us within 24 hours and we’ll refund or replace it. Prices include VAT.</p>
+      <h2 id="mentions" className="font-display mt-12 text-3xl font-semibold">Mentions légales</h2>
+      <p className="mt-3">
+        {s.name}, {s.address}. Téléphone : {s.phone}. Raison sociale, forme juridique, numéro SIRET et numéro de TVA intracommunautaire : à compléter.
+        Hébergement du site : Vercel Inc., 440 N Barranca Ave #4133, Covina, CA 91723, États-Unis.
+      </p>
 
-      <h2 id="privacy" className="font-display mt-12 text-3xl font-semibold">Privacy policy</h2>
-      <p className="mt-3">We use your name, phone, email and address only to make and deliver your order, under UK GDPR. Card payments are handled by Stripe; we never see or store your card number. We only send marketing emails if you tick the box at checkout. You can ask us for a copy of your data, or for it to be deleted, at any time.</p>
+      <h2 id="terms" className="font-display mt-12 text-3xl font-semibold">Conditions générales de vente</h2>
+      <p className="mt-3">
+        La commande est ferme dès qu’elle est acceptée par le restaurant. Les prix sont indiqués en euros, toutes taxes comprises. Le paiement se fait à la
+        livraison ou au retrait, en espèces ou par carte bancaire. S’agissant de denrées périssables préparées à la demande, le droit de rétractation ne
+        s’applique pas (article L221-28 du Code de la consommation). En cas de problème avec votre commande, contactez-nous le jour même au {s.phone}.
+      </p>
+
+      <h2 id="privacy" className="font-display mt-12 text-3xl font-semibold">Politique de confidentialité</h2>
+      <p className="mt-3">
+        Vos nom, téléphone, e-mail et adresse servent uniquement à préparer et livrer votre commande, conformément au RGPD. Nous n’envoyons d’offres par
+        e-mail que si vous avez coché la case prévue. Vous pouvez demander l’accès à vos données ou leur suppression à tout moment en nous contactant.
+      </p>
 
       <h2 id="cookies" className="font-display mt-12 text-3xl font-semibold">Cookies</h2>
-      <p className="mt-3">This site stores your basket in your browser so it survives a refresh. It sets no advertising or tracking cookies. If analytics are added later, they will ask for your consent first.</p>
+      <p className="mt-3">
+        Le site conserve votre panier dans votre navigateur pour qu’il ne se vide pas. Il n’utilise aucun cookie publicitaire ni de suivi.
+      </p>
     </section>
   );
 }

@@ -1,6 +1,6 @@
-# Ember & Oak: restaurant menu and online ordering (sample)
+# Watan Grill: menu et commande en ligne (Amiens)
 
-A sample website for a UK restaurant: an animated menu site, online ordering
+Website for Watan Grill, Amiens (France, French, €): an animated menu site, online ordering
 (delivery and collection) and a dashboard where the restaurant changes prices,
 photos and dishes itself and runs incoming orders.
 
@@ -46,7 +46,7 @@ the dashboard can't save anything and shows a red warning.
 - **Menu**: add, edit or delete dishes; change prices; upload photos; set the
   14 allergens, dietary tags and options (sizes, extras); mark a dish sold out;
   add categories.
-- **Hours and delivery**: opening hours, delivery zones by postcode, fees,
+- **Hours and delivery**: opening hours, delivery zones by French postcode (80000, 80080, 80090), fees,
   minimum orders, pause new orders.
 - **Website text**, **promo codes** and **reports**.
 

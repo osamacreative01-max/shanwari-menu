@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Check } from "lucide-react";
 import { useHydrated, useStore } from "@/lib/store";
-import { cx, gbp } from "@/lib/utils";
+import { cx, money } from "@/lib/utils";
 import type { Order, OrderStatus } from "@/lib/types";
 
 /** Fetches the order from the server and checks again every 5 seconds. undefined = loading, null = not found. */
@@ -30,18 +30,18 @@ function useTrackedOrder(id?: string) {
 
 const FLOW: Record<"delivery" | "collection", { s: OrderStatus; label: string }[]> = {
   delivery: [
-    { s: "new", label: "Order sent" },
-    { s: "accepted", label: "Accepted" },
-    { s: "preparing", label: "On the grill" },
-    { s: "out", label: "Out for delivery" },
-    { s: "completed", label: "Delivered" },
+    { s: "new", label: "Commande envoyée" },
+    { s: "accepted", label: "Acceptée" },
+    { s: "preparing", label: "En préparation" },
+    { s: "out", label: "En livraison" },
+    { s: "completed", label: "Livrée" },
   ],
   collection: [
-    { s: "new", label: "Order sent" },
-    { s: "accepted", label: "Accepted" },
-    { s: "preparing", label: "On the grill" },
-    { s: "ready", label: "Ready to collect" },
-    { s: "completed", label: "Collected" },
+    { s: "new", label: "Commande envoyée" },
+    { s: "accepted", label: "Acceptée" },
+    { s: "preparing", label: "En préparation" },
+    { s: "ready", label: "Prête à retirer" },
+    { s: "completed", label: "Retirée" },
   ],
 };
 
@@ -59,9 +59,9 @@ export default function OrderPage() {
     return (
       <section className="wrap grid min-h-[70vh] place-items-center text-center">
         <div>
-          <h1 className="font-display text-5xl font-semibold">No order to track yet</h1>
-          <p className="mt-3 text-muted">Once you place an order, its progress shows here and updates on its own.</p>
-          <Link href="/menu" className="btn btn-primary mt-6">Browse the menu</Link>
+          <h1 className="font-display text-5xl font-semibold">Aucune commande à suivre</h1>
+          <p className="mt-3 text-muted">Après votre commande, son avancement s’affiche ici et se met à jour tout seul.</p>
+          <Link href="/menu" className="btn btn-primary mt-6">Voir la carte</Link>
         </div>
       </section>
     );
@@ -72,18 +72,18 @@ export default function OrderPage() {
 
   return (
     <section className="wrap max-w-3xl py-16">
-      <p className="font-semibold text-ember">Order #{order.number}</p>
+      <p className="font-semibold text-ember">Commande n° {order.number}</p>
       <h1 className="font-display mt-2 text-[clamp(2.4rem,5vw,3.8rem)] font-semibold leading-tight">
         {order.status === "rejected"
-          ? "Sorry, we couldn’t take this order"
+          ? "Désolé, nous n’avons pas pu accepter cette commande"
           : order.status === "completed"
-            ? "Enjoy your meal"
-            : `Thanks, ${order.customer.name.split(" ")[0]}. ${order.slot === "ASAP" ? `Expected around ${eta.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}` : `Booked for ${order.slot}`}.`}
+            ? "Bon appétit !"
+            : `Merci ${order.customer.name.split(" ")[0]} ! ${order.slot === "ASAP" ? `Prévue vers ${eta.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })}` : `Prévue pour ${order.slot}`}.`}
       </h1>
       {order.status === "rejected" ? (
-        <p className="mt-4 text-muted">You haven’t been charged. Please call the restaurant if you have any questions.</p>
+        <p className="mt-4 text-muted">Vous n’avez rien payé. Appelez le restaurant pour toute question.</p>
       ) : (
-        <ol className="mt-10 space-y-0" aria-label="Order progress">
+        <ol className="mt-10 space-y-0" aria-label="Avancement de la commande">
           {steps.map((step, i) => {
             const done = i <= idx;
             return (
@@ -101,24 +101,23 @@ export default function OrderPage() {
         </ol>
       )}
       <div className="mt-10 rounded-3xl bg-paper p-6">
-        <h2 className="font-display text-2xl font-semibold">Receipt</h2>
+        <h2 className="font-display text-2xl font-semibold">Récapitulatif</h2>
         <ul className="mt-3 divide-y divide-line text-sm">
           {order.lines.map((l) => (
             <li key={l.key} className="flex justify-between py-2.5">
               <span><b>{l.qty}×</b> {l.name}{l.choices.length > 0 && <span className="text-muted"> · {l.choices.map((c) => c.label).join(", ")}</span>}</span>
-              <span className="tabular-nums">{gbp(l.unitPrice * l.qty)}</span>
+              <span className="tabular-nums">{money(l.unitPrice * l.qty)}</span>
             </li>
           ))}
         </ul>
         <dl className="mt-3 space-y-1 border-t border-line pt-3 text-sm">
-          {order.discount > 0 && <div className="flex justify-between"><dt>Discount</dt><dd>−{gbp(order.discount)}</dd></div>}
-          {order.deliveryFee > 0 && <div className="flex justify-between"><dt>Delivery</dt><dd>{gbp(order.deliveryFee)}</dd></div>}
-          {order.tip > 0 && <div className="flex justify-between"><dt>Tip</dt><dd>{gbp(order.tip)}</dd></div>}
-          <div className="flex justify-between text-base font-bold"><dt>Total paid</dt><dd>{gbp(order.total)}</dd></div>
-          <div className="flex justify-between text-xs text-muted"><dt>Includes VAT</dt><dd>{gbp(order.vat)}</dd></div>
+          {order.discount > 0 && <div className="flex justify-between"><dt>Réductions</dt><dd>−{money(order.discount)}</dd></div>}
+          {order.deliveryFee > 0 && <div className="flex justify-between"><dt>Livraison</dt><dd>{money(order.deliveryFee)}</dd></div>}
+          <div className="flex justify-between text-base font-bold"><dt>Total à payer</dt><dd>{money(order.total)}</dd></div>
+          <div className="flex justify-between text-xs text-muted"><dt>Dont TVA</dt><dd>{money(order.vat)}</dd></div>
         </dl>
       </div>
-      <p className="mt-6 text-sm text-muted">This page updates by itself. Try it: open the restaurant dashboard in another tab and move the order along.</p>
+      <p className="mt-6 text-sm text-muted">Cette page se met à jour toute seule. Paiement à la livraison ou au retrait, en espèces ou par carte.</p>
     </section>
   );
 }

@@ -1,26 +1,26 @@
-/** The 14 allergens UK law (Food Information Regulations 2014) requires us to declare. */
+/** Les 14 allergènes à déclarer (règlement européen INCO n° 1169/2011). */
 export const ALLERGENS = [
-  "Celery",
+  "Céleri",
   "Gluten",
-  "Crustaceans",
-  "Eggs",
-  "Fish",
+  "Crustacés",
+  "Œufs",
+  "Poissons",
   "Lupin",
-  "Milk",
-  "Molluscs",
-  "Mustard",
-  "Tree nuts",
-  "Peanuts",
-  "Sesame",
-  "Soya",
-  "Sulphites",
+  "Lait",
+  "Mollusques",
+  "Moutarde",
+  "Fruits à coque",
+  "Arachides",
+  "Sésame",
+  "Soja",
+  "Sulfites",
 ] as const;
 export type Allergen = (typeof ALLERGENS)[number];
 
-export const DIETARY = ["Halal", "Vegetarian", "Vegan", "Gluten-free", "Spicy"] as const;
+export const DIETARY = ["Halal", "Végétarien", "Vegan", "Sans gluten", "Épicé"] as const;
 export type Dietary = (typeof DIETARY)[number];
 
-export type OptionChoice = { id: string; label: string; price: number /* pence */ };
+export type OptionChoice = { id: string; label: string; price: number /* centimes */ };
 export type OptionGroup = {
   id: string;
   label: string;
@@ -36,8 +36,8 @@ export type MenuItem = {
   categoryId: string;
   name: string;
   description: string;
-  price: number; // pence, VAT included (UK consumer prices must include VAT)
-  vatRate: 0 | 5 | 20;
+  price: number; // centimes, TTC
+  vatRate: number; // TVA en %: 10 pour la restauration, 5.5 pour les boissons fermées, 20 pour l’alcool
   allergens: Allergen[];
   dietary: Dietary[];
   image: string; // photo path or URL
@@ -45,18 +45,19 @@ export type MenuItem = {
   available: boolean; // false = sold out ("86'd")
   featured: boolean;
   calories?: number;
-  ageRestricted?: boolean; // alcohol: Challenge 25
+  ageRestricted?: boolean; // alcool
 };
 
 export type CartLine = {
   key: string;
   itemId: string;
   name: string;
-  unitPrice: number; // pence incl. options
+  unitPrice: number; // centimes, options comprises
   qty: number;
   choices: { group: string; label: string }[];
   note?: string;
   vatRate: number;
+  group?: string; // catégorie du plat, pour les offres
 };
 
 export type OrderType = "delivery" | "collection";
@@ -72,6 +73,7 @@ export type Order = {
   subtotal: number;
   deliveryFee: number;
   discount: number;
+  dealDiscount?: number; // offres pizzas
   tip: number;
   total: number;
   vat: number;
@@ -92,7 +94,7 @@ export type Order = {
 export type DeliveryZone = {
   id: string;
   name: string;
-  outwardCodes: string[]; // e.g. M1, M4 — the first half of a UK postcode
+  outwardCodes: string[]; // codes postaux livrés, ex. 80000, 80080
   fee: number;
   minOrder: number;
   freeOver?: number;
@@ -119,4 +121,7 @@ export type Settings = {
   heroTitle: string;
   heroText: string;
   banner: string;
+  address: string;
+  phone: string;
+  pizzaDeals: boolean; // offres du flyer: 1 achetée = 1 offerte à emporter, etc.
 };

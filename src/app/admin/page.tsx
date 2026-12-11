@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { AlertTriangle, Bike, Store, Phone } from "lucide-react";
 import { useStore } from "@/lib/store";
-import { cx, gbp } from "@/lib/utils";
+import { cx, money } from "@/lib/utils";
 import type { Order, OrderStatus } from "@/lib/types";
 
 const NEXT: Partial<Record<OrderStatus, { to: (o: Order) => OrderStatus; label: (o: Order) => string }>> = {
@@ -70,7 +70,7 @@ function Ticket({ o, now }: { o: Order; now: number }) {
         <p className="font-semibold text-ink">{o.customer.name}</p>
         <p className="flex items-center gap-1"><Phone className="h-3 w-3" /> {o.customer.phone}</p>
         {o.customer.address && <p>{o.customer.address}, {o.customer.postcode}</p>}
-        <p>{gbp(o.total)} · {o.payment === "card" ? "Paid by card" : "Cash due"}</p>
+        <p>{money(o.total)} · {o.payment === "card" ? "Paid by card" : "Cash due"}</p>
       </div>
       <div className="mt-4 flex gap-2">
         {n && (
@@ -146,7 +146,7 @@ export default function LiveOrders() {
             {done.map((o) => (
               <li key={o.id} className="flex justify-between p-3">
                 <span>#{o.number} · {o.customer.name}</span>
-                <span className={o.status === "rejected" ? "text-ember-dark" : "text-muted"}>{o.status === "rejected" ? "Rejected" : gbp(o.total)}</span>
+                <span className={o.status === "rejected" ? "text-ember-dark" : "text-muted"}>{o.status === "rejected" ? "Rejected" : money(o.total)}</span>
               </li>
             ))}
           </ul>

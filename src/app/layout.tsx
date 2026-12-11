@@ -1,32 +1,35 @@
 import type { Metadata, Viewport } from "next";
-import { Bebas_Neue, Poppins, Caveat } from "next/font/google";
+import { Archivo_Black, Bebas_Neue, Caveat, Playfair_Display, Poppins } from "next/font/google";
 import "./globals.css";
 import Providers from "@/components/Providers";
 
 const display = Bebas_Neue({ variable: "--font-display", subsets: ["latin"], weight: "400" });
 const body = Poppins({ variable: "--font-body", subsets: ["latin"], weight: ["400", "500", "600", "700"] });
 const script = Caveat({ variable: "--font-script", subsets: ["latin"], weight: ["600", "700"] });
+const logo = Archivo_Black({ variable: "--font-logo", subsets: ["latin"], weight: "400" });
+const logoSerif = Playfair_Display({ variable: "--font-logo-serif", subsets: ["latin"], weight: ["400"] });
 
 export const metadata: Metadata = {
-  title: "Ember & Oak · Pizza, burgers and bowls in Manchester",
+  title: "Watan Grill · Pizzas, burgers, tacos et sandwichs à Amiens",
   description:
-    "Order stone-baked pizza, smashed burgers and fresh bowls for delivery across central Manchester or collection from the Northern Quarter.",
+    "Commandez vos pizzas, burgers, tacos et sandwichs chez Watan Grill, 41 rue Frédéric Petit à Amiens. Livraison gratuite à Amiens, 7 jours sur 7, ou à emporter.",
+  icons: { icon: "/brand/watan-grill-logo.svg" },
   openGraph: {
-    title: "Ember & Oak · Order online",
-    description: "Stone-baked pizza and smashed burgers, delivered across central Manchester.",
-    locale: "en_GB",
+    title: "Watan Grill · Commande en ligne",
+    description: "Pizzas, burgers, tacos et sandwichs. Livraison gratuite à Amiens, 7j/7.",
+    locale: "fr_FR",
     type: "website",
   },
 };
 
-export const viewport: Viewport = { themeColor: "#ee7d12" };
+export const viewport: Viewport = { themeColor: "#ca0e04" };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en-GB" className={`${display.variable} ${body.variable} ${script.variable}`}>
+    <html lang="fr" className={`${display.variable} ${body.variable} ${script.variable} ${logo.variable} ${logoSerif.variable}`}>
       <body className="min-h-screen">
         <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[100] focus:rounded-full focus:bg-ink focus:px-4 focus:py-2 focus:text-white">
-          Skip to content
+          Aller au contenu
         </a>
         <Providers>{children}</Providers>
       </body>

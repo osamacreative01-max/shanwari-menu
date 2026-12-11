@@ -8,9 +8,9 @@
   --line: #ece3d7;
   --char: #1c1a19;
   --char-2: #2a2725;
-  --ember: #ee7d12;
-  --ember-dark: #cf6508;
-  --gold: #f7b23b;
+  --ember: #ca0e04;
+  --ember-dark: #a00b03;
+  --gold: #f4a62a;
   --leaf: #3f8a3a;
 }
 
@@ -184,7 +184,7 @@ body {
   to { opacity: 1; transform: none; }
 }
 .grad-text {
-  background: linear-gradient(180deg, #ffb347 10%, #e8620c 90%);
+  background: linear-gradient(180deg, #ff5a3c 5%, #ca0e04 85%);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;

@@ -34,6 +34,7 @@ export default function SettingsAdmin() {
           <Toggle label="Delivery" checked={s.acceptDelivery} onChange={(v) => update({ acceptDelivery: v })} />
           <Toggle label="Collection" checked={s.acceptCollection} onChange={(v) => update({ acceptCollection: v })} />
           <Toggle label="Cash payments" checked={s.acceptCash} onChange={(v) => update({ acceptCash: v })} />
+          <Toggle label="Pizza deals (1+1 free collection, 2nd -50% / 3rd free delivery)" hint="Applied automatically in the basket" checked={s.pizzaDeals} onChange={(v) => update({ pizzaDeals: v })} />
           <Toggle label="Sample only: take orders when closed" hint="Lets you test the checkout at any hour" checked={s.demoAlwaysOpen} onChange={(v) => update({ demoAlwaysOpen: v })} />
         </div>
         <div className="mt-3 grid max-w-md grid-cols-2 gap-3">
@@ -82,15 +83,15 @@ export default function SettingsAdmin() {
               <button aria-label={`Remove ${z.name}`} onClick={() => update({ zones: s.zones.filter((_, j) => j !== i) })} className="grid h-11 w-11 place-items-center self-end rounded-full hover:bg-ink/5"><Trash2 className="h-4 w-4" /></button>
               <div className="grid grid-cols-3 gap-3 sm:col-span-3">
                 <div>
-                  <label className="label" htmlFor={`zf-${i}`}>Fee (£)</label>
+                  <label className="label" htmlFor={`zf-${i}`}>Fee (€)</label>
                   <input id={`zf-${i}`} type="number" step="0.01" min="0" className="field" value={z.fee / 100} onChange={(e) => setZone(i, { fee: pounds(e.target.value) })} />
                 </div>
                 <div>
-                  <label className="label" htmlFor={`zm-${i}`}>Minimum order (£)</label>
+                  <label className="label" htmlFor={`zm-${i}`}>Minimum order (€)</label>
                   <input id={`zm-${i}`} type="number" step="0.01" min="0" className="field" value={z.minOrder / 100} onChange={(e) => setZone(i, { minOrder: pounds(e.target.value) })} />
                 </div>
                 <div>
-                  <label className="label" htmlFor={`zx-${i}`}>Free over (£)</label>
+                  <label className="label" htmlFor={`zx-${i}`}>Free over (€)</label>
                   <input id={`zx-${i}`} type="number" step="0.01" min="0" className="field" value={z.freeOver ? z.freeOver / 100 : ""} onChange={(e) => setZone(i, { freeOver: e.target.value ? pounds(e.target.value) : undefined })} />
                 </div>
               </div>

@@ -1,21 +1,45 @@
-import type { CartLine, DeliveryZone, Settings } from "./types";
+import type { CartLine, DeliveryZone, OrderType, Settings } from "./types";
 
-export const gbp = (pence: number) =>
-  new Intl.NumberFormat("en-GB", { style: "currency", currency: "GBP" }).format(pence / 100);
+/** Prix en centimes vers "9,90 €". */
+export const money = (cents: number) =>
+  new Intl.NumberFormat("fr-FR", { style: "currency", currency: "EUR" }).format(cents / 100);
 
-/** Full UK postcode, e.g. "M4 1HN", "SW1A 1AA". */
-const UK_POSTCODE = /^([A-Z]{1,2}\d[A-Z\d]?)\s*(\d[A-Z]{2})$/i;
-
+/** Code postal français: 5 chiffres, ex. 80000. */
 export function parsePostcode(input: string) {
-  const m = input.trim().toUpperCase().match(UK_POSTCODE);
+  const m = input.replace(/\s/g, "").match(/^(\d{5})$/);
   if (!m) return null;
-  return { outward: m[1], formatted: `${m[1]} ${m[2]}` };
+  return { outward: m[1], formatted: m[1] };
 }
 
 export function zoneFor(postcode: string, zones: DeliveryZone[]) {
   const p = parsePostcode(postcode);
   if (!p) return null;
-  return zones.find((z) => z.outwardCodes.map((c) => c.toUpperCase()).includes(p.outward)) ?? null;
+  return zones.find((z) => z.outwardCodes.map((c) => c.trim()).includes(p.outward)) ?? null;
+}
+
+/** Téléphone français: 06 12 34 56 78, 03 22 41 63 42 ou +33 6 12 34 56 78. */
+export const FR_PHONE = /^(?:\+33\s?|0)[1-9](?:[\s.-]?\d{2}){4}$/;
+
+/**
+ * Offres pizzas du flyer.
+ * À emporter: 1 pizza achetée = 1 offerte (la moins chère de chaque paire).
+ * En livraison: 2 achetées = la 3ème offerte, et 1 achetée = la 2ème à -50 %.
+ */
+export function pizzaDeal(cart: CartLine[], type: OrderType, enabled: boolean) {
+  if (!enabled) return { discount: 0, label: "" };
+  const units = cart
+    .filter((l) => l.group?.startsWith("pizza"))
+    .flatMap((l) => Array.from({ length: l.qty }, () => l.unitPrice))
+    .sort((a, b) => b - a);
+  let discount = 0;
+  if (type === "collection") {
+    for (let i = 1; i < units.length; i += 2) discount += units[i];
+    return { discount, label: "1 pizza achetée = 1 offerte" };
+  }
+  let i = 0;
+  for (; i + 2 < units.length; i += 3) discount += units[i + 2];
+  if (units.length - i === 2) discount += Math.round(units[i + 1] / 2);
+  return { discount, label: "Offre pizzas livraison" };
 }
 
 export function cartSubtotal(cart: CartLine[]) {
@@ -32,7 +56,7 @@ export function vatIncluded(cart: CartLine[], discountRatio = 0) {
   );
 }
 
-const DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+export const DAYS = ["Dimanche", "Lundi", "Mardi", "Mercredi", "Jeudi", "Vendredi", "Samedi"];
 
 export function todayHours(settings: Settings, now = new Date()) {
   return settings.hours.find((h) => h.day === DAYS[now.getDay()]);

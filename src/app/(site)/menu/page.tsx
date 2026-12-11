@@ -7,6 +7,7 @@ import { OrderTypeToggle } from "@/components/site/CartDrawer";
 import { ALLERGENS, DIETARY, type Allergen, type Dietary } from "@/lib/types";
 import { cx } from "@/lib/utils";
 import Photo from "@/components/site/Photo";
+import PizzaList from "@/components/site/PizzaList";
 
 export default function MenuPage() {
   const categories = useStore((s) => s.categories);
@@ -30,14 +31,14 @@ export default function MenuPage() {
     <>
       <section className="relative overflow-hidden bg-ink py-20 text-white">
         <div className="absolute inset-0 opacity-45">
-          <Photo src="/img/pizza-slices.jpg" alt="" sizes="100vw" className="kenburns" priority />
+          <Photo src="/img/pizza-oven.jpg" alt="" sizes="100vw" className="kenburns" priority />
         </div>
         <div className="absolute inset-0 bg-gradient-to-r from-black/80 to-black/20" />
         <div className="wrap relative grid gap-8 lg:grid-cols-[1fr_380px] lg:items-end">
           <div>
-            <p className="font-script enter text-3xl text-gold">Order online</p>
-            <h1 className="font-display enter enter-2 text-[clamp(3.6rem,8vw,7rem)]">Our menu</h1>
-            <p className="enter enter-3 mt-3 max-w-xl text-lg text-white/80">Pizza, burgers, bowls and shakes. Prices include VAT and every dish lists its allergens.</p>
+            <p className="font-script enter text-3xl text-gold">Commande en ligne</p>
+            <h1 className="font-display enter enter-2 text-[clamp(3.6rem,8vw,7rem)]">Notre carte</h1>
+            <p className="enter enter-3 mt-3 max-w-xl text-lg text-white/80">Pizzas, burgers, tacos, sandwichs et tex mex. Prix TTC, allergènes indiqués pour chaque plat.</p>
           </div>
           <div className="enter enter-4 rounded-full bg-white p-1 text-ink"><OrderTypeToggle /></div>
         </div>
@@ -66,7 +67,7 @@ export default function MenuPage() {
             aria-expanded={showAvoid}
             className={cx("min-h-11 shrink-0 rounded-full border px-4 text-sm font-semibold", avoid.length ? "border-ember bg-ember text-white" : "border-line")}
           >
-            Avoid allergens{avoid.length ? ` (${avoid.length})` : ""}
+            Éviter un allergène{avoid.length ? ` (${avoid.length})` : ""}
           </button>
         </div>
         {showAvoid && (
@@ -78,7 +79,7 @@ export default function MenuPage() {
                 aria-pressed={avoid.includes(a)}
                 className={cx("min-h-10 rounded-full border px-3 text-sm", avoid.includes(a) ? "border-ember bg-ember/10 font-bold text-ember-dark" : "border-line bg-white")}
               >
-                No {a.toLowerCase()}
+                Sans {a.toLowerCase()}
               </button>
             ))}
           </div>
@@ -86,17 +87,21 @@ export default function MenuPage() {
       </div>
 
       <div className="doodles"><div className="wrap py-14">
-        {cats.length === 0 && <p className="py-20 text-center text-lg text-muted">No dishes match those filters. Try removing one.</p>}
+        {cats.length === 0 && <p className="py-20 text-center text-lg text-muted">Aucun plat ne correspond à ces filtres. Retirez-en un.</p>}
         {cats.map((c) => (
           <section key={c.id} id={c.id} className="mb-16">
             <h2 className="font-display mb-7 text-6xl">{c.name}</h2>
-            <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-              {visible
-                .filter((m) => m.categoryId === c.id)
-                .map((m) => (
-                  <DishCard key={m.id} item={m} />
-                ))}
-            </div>
+            {c.id.startsWith("pizza") ? (
+              <PizzaList items={visible.filter((m) => m.categoryId === c.id)} showSizes={c.id === cats.find((x) => x.id.startsWith("pizza"))?.id} />
+            ) : (
+              <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+                {visible
+                  .filter((m) => m.categoryId === c.id)
+                  .map((m) => (
+                    <DishCard key={m.id} item={m} />
+                  ))}
+              </div>
+            )}
           </section>
         ))}
       </div></div>

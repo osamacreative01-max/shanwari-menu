@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { Trash2 } from "lucide-react";
 import { useStore } from "@/lib/store";
-import { cx, gbp } from "@/lib/utils";
+import { cx, money } from "@/lib/utils";
 
 export default function PromosAdmin() {
   const promos = useStore((s) => s.promos);
@@ -22,7 +22,7 @@ export default function PromosAdmin() {
         {promos.map((p, i) => (
           <li key={p.code} className="flex items-center gap-4 p-4">
             <span className="font-mono text-lg font-bold">{p.code}</span>
-            <span className="text-sm text-muted">{p.percent}% off{p.minOrder ? `, min ${gbp(p.minOrder)}` : ""}</span>
+            <span className="text-sm text-muted">{p.percent}% off{p.minOrder ? `, min ${money(p.minOrder)}` : ""}</span>
             <button
               onClick={() => setPromos(promos.map((x, j) => (j === i ? { ...x, active: !x.active } : x)))}
               className={cx("ml-auto rounded-full px-3 py-1.5 text-xs font-bold", p.active ? "bg-leaf/15 text-leaf" : "bg-ink/5 text-muted")}
@@ -57,7 +57,7 @@ export default function PromosAdmin() {
           <input id="pct" type="number" min="1" max="100" className="field" value={pct} onChange={(e) => setPct(Number(e.target.value))} />
         </div>
         <div>
-          <label className="label" htmlFor="min">Min order (£)</label>
+          <label className="label" htmlFor="min">Min order (€)</label>
           <input id="min" type="number" min="0" className="field" value={min} onChange={(e) => setMin(Number(e.target.value))} />
         </div>
         <button className="btn btn-primary">Add code</button>

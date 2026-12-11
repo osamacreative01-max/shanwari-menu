@@ -1,7 +1,7 @@
 "use client";
 
 import { useStore } from "@/lib/store";
-import { gbp } from "@/lib/utils";
+import { money } from "@/lib/utils";
 
 export default function Reports() {
   const orders = useStore((s) => s.orders).filter((o) => o.status !== "rejected");
@@ -22,12 +22,12 @@ export default function Reports() {
   const max = top[0]?.[1] ?? 1;
 
   const tiles = [
-    { label: "Sales today", value: gbp(sales) },
+    { label: "Sales today", value: money(sales) },
     { label: "Orders today", value: String(today.length) },
-    { label: "Average order", value: gbp(avg) },
+    { label: "Average order", value: money(avg) },
     { label: "Delivery / collection", value: `${delivery} / ${today.length - delivery}` },
-    { label: "VAT included", value: gbp(vat) },
-    { label: "Tips for staff", value: gbp(tips) },
+    { label: "VAT included", value: money(vat) },
+    { label: "Tips for staff", value: money(tips) },
   ];
 
   return (

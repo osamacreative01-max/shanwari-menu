@@ -1,6 +1,6 @@
 /* A painted orange brush stroke behind a block of text. */
 export default function Brush({ children, className = "", tone = "orange" }: { children: React.ReactNode; className?: string; tone?: "orange" | "peach" }) {
-  const fill = tone === "orange" ? "#ee7d12" : "#f8c99a";
+  const fill = tone === "orange" ? "#ca0e04" : "#f6c2b6";
   return (
     <div className={`relative isolate ${className}`}>
       <svg viewBox="0 0 600 420" preserveAspectRatio="none" className="absolute inset-0 -z-10 h-full w-full" aria-hidden>

@@ -5,16 +5,10 @@ import { useState } from "react";
 import { ShoppingBag, Menu as MenuIcon, X, Clock } from "lucide-react";
 import { useHydrated, useStore } from "@/lib/store";
 import { isOpenNow, todayHours } from "@/lib/utils";
+import WatanLogo from "./WatanLogo";
 
-export function Logo({ light = false }: { light?: boolean }) {
-  return (
-    <span className={`flex flex-col items-center leading-none ${light ? "text-white" : "text-ink"}`}>
-      <span className="font-script text-[15px] font-bold text-ember">Pizzeria · Grill</span>
-      <span className="font-display -mt-0.5 text-[30px] tracking-wide">
-        Ember <span className="text-ember">&amp;</span> Oak
-      </span>
-    </span>
-  );
+export function Logo({ light = false, className = "h-[58px] w-auto" }: { light?: boolean; className?: string }) {
+  return <WatanLogo className={className} color={light ? "#ffffff" : "var(--ember)"} />;
 }
 
 export default function Header() {
@@ -28,10 +22,10 @@ export default function Header() {
   const today = hydrated ? todayHours(settings) : undefined;
 
   const links = [
-    { href: "/menu", label: "Order online", accent: true },
-    { href: "/#restaurant", label: "Our restaurant" },
-    { href: "/#delivery", label: "Delivery" },
-    { href: "/allergens", label: "Allergens" },
+    { href: "/menu", label: "Commander", accent: true },
+    { href: "/#offres", label: "Nos offres" },
+    { href: "/#livraison", label: "Livraison" },
+    { href: "/allergens", label: "Allergènes" },
   ];
 
   return (
@@ -39,8 +33,8 @@ export default function Header() {
       {hydrated && settings.banner && (
         <div className="bg-ember py-1.5 text-center text-[13px] font-semibold text-white">{settings.banner}</div>
       )}
-      <nav className="wrap flex h-[76px] items-center justify-between gap-6" aria-label="Main">
-        <Link href="/" aria-label="Ember & Oak home" className="transition hover:opacity-80">
+      <nav className="wrap flex h-[76px] items-center justify-between gap-6" aria-label="Navigation principale">
+        <Link href="/" aria-label="Watan Grill, accueil" className="transition hover:opacity-80">
           <Logo />
         </Link>
         <ul className="hidden items-center gap-7 text-[14px] font-bold uppercase tracking-wider lg:flex">
@@ -55,18 +49,18 @@ export default function Header() {
         <div className="flex items-center gap-3">
           <span className="hidden items-center gap-1.5 text-[13px] font-semibold text-muted xl:flex">
             <Clock className="h-4 w-4 text-ember" />
-            {hydrated ? (openNow ? `Open until ${today?.close}` : today && !today.closed ? `Opens ${today.open}` : "Closed today") : ""}
+            {hydrated ? (openNow ? `Ouvert jusqu’à ${today?.close}` : today && !today.closed ? `Ouvre à ${today.open}` : "Fermé aujourd’hui") : ""}
           </span>
-          <button onClick={() => setCartOpen(true)} className="btn btn-primary btn-sm" aria-label={`Open basket, ${count} items`}>
+          <button onClick={() => setCartOpen(true)} className="btn btn-primary btn-sm" aria-label={`Ouvrir le panier, ${count} articles`}>
             <ShoppingBag className="h-4 w-4" />
-            <span className="hidden sm:inline">Basket</span>
+            <span className="hidden sm:inline">Panier</span>
             <span className="grid h-6 min-w-6 place-items-center rounded-full bg-white px-1.5 text-xs text-ember">{count}</span>
           </button>
           <button
             className="grid h-11 w-11 place-items-center rounded-full lg:hidden"
             onClick={() => setOpen((v) => !v)}
             aria-expanded={open}
-            aria-label={open ? "Close menu" : "Open menu"}
+            aria-label={open ? "Fermer le menu" : "Ouvrir le menu"}
           >
             {open ? <X /> : <MenuIcon />}
           </button>

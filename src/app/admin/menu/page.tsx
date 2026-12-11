@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { Plus, Pencil, Trash2, X } from "lucide-react";
 import { uploadPhoto, useStore } from "@/lib/store";
-import { cx, gbp } from "@/lib/utils";
+import { cx, money } from "@/lib/utils";
 import { ALLERGENS, DIETARY, type MenuItem, type OptionGroup } from "@/lib/types";
 import Photo from "@/components/site/Photo";
 
@@ -13,10 +13,10 @@ const blank = (categoryId: string): MenuItem => ({
   name: "",
   description: "",
   price: 0,
-  vatRate: 20,
+  vatRate: 10,
   allergens: [],
   dietary: [],
-  image: "/img/burger-classic.jpg",
+  image: "",
   options: [],
   available: true,
   featured: false,
@@ -70,9 +70,8 @@ function Editor({ item, onClose }: { item: MenuItem; onClose: () => void }) {
   const save = (e: React.FormEvent) => {
     e.preventDefault();
     if (!d.name.trim()) return setErr("Give the dish a name.");
-    if (d.price <= 0) return setErr("Set a price above £0.");
+    if (d.price <= 0) return setErr("Set a price above 0 €.");
     if (uploading) return setErr("Wait for the photo to finish uploading.");
-    if (!d.image) return setErr("Add a photo of the dish.");
     let id = d.id || slug(d.name);
     if (!d.id && menu.some((m) => m.id === id)) id += "-" + Math.random().toString(36).slice(2, 5);
     upsert({ ...d, id, name: d.name.trim() });
@@ -99,15 +98,15 @@ function Editor({ item, onClose }: { item: MenuItem; onClose: () => void }) {
               </div>
               <div className="grid grid-cols-3 gap-3">
                 <div>
-                  <label className="label" htmlFor="price">Price (£, inc. VAT)</label>
+                  <label className="label" htmlFor="price">Price (€, TTC)</label>
                   <input id="price" type="number" step="0.05" min="0" className="field" value={d.price / 100} onChange={(e) => set({ price: Math.round(Number(e.target.value) * 100) })} />
                 </div>
                 <div>
-                  <label className="label" htmlFor="vat">VAT rate</label>
-                  <select id="vat" className="field" value={d.vatRate} onChange={(e) => set({ vatRate: Number(e.target.value) as 0 | 5 | 20 })}>
-                    <option value={20}>20% (hot food, drinks)</option>
-                    <option value={0}>0% (cold takeaway food)</option>
-                    <option value={5}>5%</option>
+                  <label className="label" htmlFor="vat">TVA</label>
+                  <select id="vat" className="field" value={d.vatRate} onChange={(e) => set({ vatRate: Number(e.target.value) })}>
+                    <option value={10}>10 % (plats, boissons à consommer de suite)</option>
+                    <option value={5.5}>5,5 % (boissons fermées, à emporter)</option>
+                    <option value={20}>20 % (alcool)</option>
                   </select>
                 </div>
                 <div>
@@ -242,7 +241,7 @@ export default function MenuAdmin() {
                           </div>
                         </div>
                       </td>
-                      <td className="p-3 font-semibold tabular-nums">{gbp(m.price)}</td>
+                      <td className="p-3 font-semibold tabular-nums">{money(m.price)}</td>
                       <td className="max-w-[240px] p-3 text-xs text-muted">{m.allergens.join(", ") || "None"}</td>
                       <td className="p-3">
                         <button role="switch" aria-checked={m.available} aria-label={`${m.name} on sale`} onClick={() => toggleAvailable(m.id)}
