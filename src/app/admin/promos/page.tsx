@@ -54,11 +54,11 @@ export default function PromosAdmin() {
         </div>
         <div>
           <label className="label" htmlFor="pct">% off</label>
-          <input id="pct" type="number" min="1" max="100" className="field" value={pct} onChange={(e) => setPct(Number(e.target.value))} />
+          <input id="pct" type="number" min="1" max="100" className="field" value={pct || ""} onChange={(e) => setPct(Number(e.target.value))} />
         </div>
         <div>
           <label className="label" htmlFor="min">Min order (€)</label>
-          <input id="min" type="number" min="0" className="field" value={min} onChange={(e) => setMin(Number(e.target.value))} />
+          <input id="min" type="number" min="0" className="field" value={min || ""} placeholder="0" onChange={(e) => setMin(Number(e.target.value))} />
         </div>
         <button className="btn btn-primary">Add code</button>
         {err && <p className="text-sm font-semibold text-ember-dark sm:col-span-4">{err}</p>}

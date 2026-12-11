@@ -68,7 +68,7 @@ export default function SettingsAdmin() {
 
       <section className="mt-10">
         <h2 className="mb-1 text-lg font-bold">Delivery zones</h2>
-        <p className="mb-3 text-sm text-muted">List the first half of each postcode you cover (M1, M4, SW1A…).</p>
+        <p className="mb-3 text-sm text-muted">List the postcodes you deliver to, separated by commas (80000, 80080…).</p>
         <div className="space-y-3">
           {s.zones.map((z, i) => (
             <div key={z.id} className="grid gap-3 rounded-2xl bg-white p-4 sm:grid-cols-[1fr_1.4fr_auto]">
@@ -84,11 +84,11 @@ export default function SettingsAdmin() {
               <div className="grid grid-cols-3 gap-3 sm:col-span-3">
                 <div>
                   <label className="label" htmlFor={`zf-${i}`}>Fee (€)</label>
-                  <input id={`zf-${i}`} type="number" step="0.01" min="0" className="field" value={z.fee / 100} onChange={(e) => setZone(i, { fee: euros(e.target.value) })} />
+                  <input id={`zf-${i}`} type="number" step="0.01" min="0" className="field" value={z.fee ? z.fee / 100 : ""} placeholder="0 (free)" onChange={(e) => setZone(i, { fee: euros(e.target.value) })} />
                 </div>
                 <div>
                   <label className="label" htmlFor={`zm-${i}`}>Minimum order (€)</label>
-                  <input id={`zm-${i}`} type="number" step="0.01" min="0" className="field" value={z.minOrder / 100} onChange={(e) => setZone(i, { minOrder: euros(e.target.value) })} />
+                  <input id={`zm-${i}`} type="number" step="0.01" min="0" className="field" value={z.minOrder ? z.minOrder / 100 : ""} placeholder="0" onChange={(e) => setZone(i, { minOrder: euros(e.target.value) })} />
                 </div>
                 <div>
                   <label className="label" htmlFor={`zx-${i}`}>Free over (€)</label>
