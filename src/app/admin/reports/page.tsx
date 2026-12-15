@@ -110,11 +110,10 @@ export default function Reports() {
     if (days <= 1) {
       const b = Array.from({ length: 24 }, (_, h) => ({ label: `${h}h`, value: 0 }));
       valid.forEach((o) => (b[new Date(o.createdAt).getHours()].value += o.total));
-      // Keep only opening-ish hours that had sales, plus a margin, so the chart isn't mostly empty.
+      // Show the working day (10h–23h), widened if orders came in earlier.
       const used = b.map((x, i) => (x.value ? i : -1)).filter((i) => i >= 0);
-      const lo = used.length ? Math.max(0, Math.min(...used) - 1) : 10;
-      const hi = used.length ? Math.min(23, Math.max(...used) + 1) : 23;
-      return b.slice(lo, hi + 1);
+      const lo = Math.min(10, ...used);
+      return b.slice(lo, 24);
     }
     const b = Array.from({ length: days }, (_, i) => ({ label: fmtDay(addDays(from, i)), value: 0 }));
     valid.forEach((o) => {
@@ -238,11 +237,11 @@ export default function Reports() {
           <div className="mt-6 overflow-x-auto">
             <div className="flex h-56 min-w-full items-end gap-1.5" style={{ width: bars.length > 31 ? bars.length * 18 : undefined }}>
               {bars.map((b, i) => (
-                <div key={i} className="group relative flex h-full min-w-3 flex-1 flex-col justify-end">
+                <div key={i} className="group relative flex h-full min-w-3 flex-1 flex-col items-center justify-end">
                   <span className="pointer-events-none absolute -top-7 left-1/2 z-10 hidden -translate-x-1/2 whitespace-nowrap rounded-md bg-ink px-2 py-1 text-xs font-semibold text-white group-hover:block">
                     {b.label}: {money(b.value)}
                   </span>
-                  <span className={cx("w-full rounded-t-md", b.value ? "bg-ember" : "bg-line")} style={{ height: `${Math.max(b.value ? 4 : 1, (b.value / barMax) * 100)}%` }} />
+                  <span className={cx("w-full max-w-12 rounded-t-md", b.value ? "bg-ember" : "bg-line")} style={{ height: `${Math.max(b.value ? 4 : 1, (b.value / barMax) * 100)}%` }} />
                 </div>
               ))}
             </div>
