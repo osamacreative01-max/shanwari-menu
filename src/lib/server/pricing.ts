@@ -1,6 +1,6 @@
 import "server-only";
 import type { CartLine, Order, OrderType } from "@/lib/types";
-import { isOpenNow, money, parsePostcode, pizzaDeal, vatIncluded, zoneFor } from "@/lib/utils";
+import { isOpenNow, isPhone, money, parsePostcode, pizzaDeal, vatIncluded, zoneFor } from "@/lib/utils";
 import type { SiteData } from "./db";
 
 export type OrderRequest = {
@@ -28,6 +28,7 @@ export function priceOrder(req: OrderRequest, site: SiteData): { order?: Omit<Or
   if (req.payment === "card" && !process.env.STRIPE_SECRET_KEY) return { error: "Le paiement en ligne n’est pas encore disponible. Payez à la livraison ou au retrait." };
   if (req.payment === "cash" && !s.acceptCash) return { error: "Le paiement en espèces n’est pas disponible." };
   if (!Array.isArray(req.lines) || req.lines.length === 0) return { error: "Votre panier est vide." };
+  if (!isPhone(String(req.customer?.phone ?? ""))) return { error: "Indiquez un numéro de téléphone valide." };
 
   const lines: CartLine[] = [];
   for (const l of req.lines) {

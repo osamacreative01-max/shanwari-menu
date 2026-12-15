@@ -7,7 +7,7 @@ import { useUser } from "@clerk/nextjs";
 import { Banknote, Tag } from "lucide-react";
 import { clerkEnabled } from "@/lib/clerk";
 import { useHydrated, useStore } from "@/lib/store";
-import { cartSubtotal, cx, FR_PHONE, money, isOpenNow, parsePostcode, pizzaDeal, timeSlots, vatIncluded, zoneFor } from "@/lib/utils";
+import { cartSubtotal, cx, isPhone, money, isOpenNow, parsePostcode, pizzaDeal, timeSlots, vatIncluded, zoneFor } from "@/lib/utils";
 import { OrderTypeToggle } from "@/components/site/CartDrawer";
 import type { Promo } from "@/lib/types";
 
@@ -91,7 +91,7 @@ export default function Checkout() {
     e.preventDefault();
     const err: Record<string, string> = {};
     if (f.name.trim().length < 2) err.name = "Indiquez votre nom.";
-    if (!FR_PHONE.test(f.phone.trim())) err.phone = "Indiquez un numéro de téléphone, ex. 06 12 34 56 78.";
+    if (!isPhone(f.phone)) err.phone = "Indiquez un numéro de téléphone valide (France ou autre pays, ex. 06 12 34 56 78 ou +44 7700 900123).";
     if (f.email.trim() && !/^\S+@\S+\.\S+$/.test(f.email)) err.email = "Cette adresse e-mail n’est pas valide.";
     if (orderType === "delivery") {
       if (!parsePostcode(f.postcode)) err.postcode = "Indiquez un code postal à 5 chiffres.";
@@ -190,7 +190,7 @@ export default function Checkout() {
             <legend className="font-display mb-4 text-2xl font-semibold">2. Vos coordonnées</legend>
             <div className="grid gap-4 sm:grid-cols-2">
               {field("name", "Nom et prénom", { autoComplete: "name" })}
-              {field("phone", "Téléphone", { autoComplete: "tel", inputMode: "tel", placeholder: "06 12 34 56 78" })}
+              {field("phone", "Téléphone", { autoComplete: "tel", inputMode: "tel", placeholder: "06 12 34 56 78 ou +33 6 12 34 56 78" })}
               <div className="sm:col-span-2">{field("email", "E-mail (facultatif)", { type: "email", autoComplete: "email" })}</div>
             </div>
             <div className="mt-4">

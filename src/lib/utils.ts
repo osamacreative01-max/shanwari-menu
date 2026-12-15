@@ -17,8 +17,17 @@ export function zoneFor(postcode: string, zones: DeliveryZone[]) {
   return zones.find((z) => z.outwardCodes.map((c) => c.trim()).includes(p.outward)) ?? null;
 }
 
-/** Téléphone français: 06 12 34 56 78, 03 22 41 63 42 ou +33 6 12 34 56 78. */
-export const FR_PHONE = /^(?:\+33\s?|0)[1-9](?:[\s.-]?\d{2}){4}$/;
+/**
+ * Phone number from any country: 06 12 34 56 78, +33 6 12 34 56 78,
+ * 0340 1313713, +92 340 1313713, (020) 7946 0958…
+ * Digits with optional +, spaces, dots, dashes and brackets; 6 to 15 digits.
+ */
+export function isPhone(input: string) {
+  const s = input.trim();
+  if (!/^\+?[\d\s().-]+$/.test(s)) return false;
+  const digits = s.replace(/\D/g, "").length;
+  return digits >= 6 && digits <= 15;
+}
 
 /**
  * Offres pizzas du flyer.
