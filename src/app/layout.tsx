@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Archivo_Black, Bebas_Neue, Caveat, Playfair_Display, Poppins } from "next/font/google";
 import "./globals.css";
 import Providers from "@/components/Providers";
+import AuthProvider from "@/components/AuthProvider";
 
 const display = Bebas_Neue({ variable: "--font-display", subsets: ["latin"], weight: "400" });
 const body = Poppins({ variable: "--font-body", subsets: ["latin"], weight: ["400", "500", "600", "700"] });
@@ -31,7 +32,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[100] focus:rounded-full focus:bg-ink focus:px-4 focus:py-2 focus:text-white">
           Aller au contenu
         </a>
-        <Providers>{children}</Providers>
+        <AuthProvider>
+          <Providers>{children}</Providers>
+        </AuthProvider>
       </body>
     </html>
   );

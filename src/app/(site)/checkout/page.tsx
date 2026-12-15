@@ -2,13 +2,28 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { useUser } from "@clerk/nextjs";
 import { Banknote, Tag } from "lucide-react";
+import { clerkEnabled } from "@/lib/clerk";
 import { useHydrated, useStore } from "@/lib/store";
 import { cartSubtotal, cx, FR_PHONE, money, isOpenNow, parsePostcode, pizzaDeal, timeSlots, vatIncluded, zoneFor } from "@/lib/utils";
 import { OrderTypeToggle } from "@/components/site/CartDrawer";
 import type { Promo } from "@/lib/types";
 
+/** Fills name, email and phone from the signed-in customer's account. */
+function AccountPrefill({ onUser }: { onUser: (v: { name: string; email: string; phone: string }) => void }) {
+  const { user } = useUser();
+  useEffect(() => {
+    if (!user) return;
+    onUser({
+      name: user.fullName ?? "",
+      email: user.primaryEmailAddress?.emailAddress ?? "",
+      phone: user.primaryPhoneNumber?.phoneNumber ?? "",
+    });
+  }, [user, onUser]);
+  return null;
+}
 
 export default function Checkout() {
   const hydrated = useHydrated();
@@ -18,6 +33,11 @@ export default function Checkout() {
 
   const [f, setF] = useState({ name: "", phone: "", email: "", address: "", postcode: "", allergy: "" });
   const [slot, setSlot] = useState("ASAP");
+  // Only fills fields the customer hasn't typed in yet.
+  const [prefill] = useState(
+    () => (v: { name: string; email: string; phone: string }) =>
+      setF((p) => ({ ...p, name: p.name || v.name, email: p.email || v.email, phone: p.phone || v.phone })),
+  );
   const [promoInput, setPromoInput] = useState("");
   const [promoObj, setPromoObj] = useState<Promo | undefined>();
   const [promoMsg, setPromoMsg] = useState("");
@@ -132,6 +152,7 @@ export default function Checkout() {
 
   return (
     <section className="wrap py-14">
+      {clerkEnabled && <AccountPrefill onUser={prefill} />}
       <h1 className="font-display text-5xl font-semibold">Finaliser la commande</h1>
       {blocked && (
         <p role="alert" className="mt-6 rounded-2xl bg-gold/20 p-4 font-semibold">

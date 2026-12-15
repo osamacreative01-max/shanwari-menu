@@ -148,6 +148,17 @@ export async function listOrders(limit = 300): Promise<Order[]> {
   return ((await readFile()).orders ?? []).slice(0, limit);
 }
 
+/** A signed-in customer's own orders, newest first. */
+export async function listOrdersForUser(userId: string, limit = 50): Promise<Order[]> {
+  if (usingSupabase) {
+    const rows: OrderRow[] = await sb(
+      `/rest/v1/orders?select=*&data->>userId=eq.${encodeURIComponent(userId)}&order=created_at.desc&limit=${limit}`,
+    );
+    return rows.map(fromRow);
+  }
+  return ((await readFile()).orders ?? []).filter((o) => o.userId === userId).slice(0, limit);
+}
+
 export async function setOrderStatus(id: string, status: OrderStatus) {
   if (usingSupabase) {
     await sb(`/rest/v1/orders?id=eq.${encodeURIComponent(id)}`, { method: "PATCH", body: JSON.stringify({ status }) });

@@ -6,6 +6,7 @@ import { ShoppingBag, Menu as MenuIcon, X, Clock } from "lucide-react";
 import { useHydrated, useStore } from "@/lib/store";
 import { isOpenNow, todayHours } from "@/lib/utils";
 import WatanLogo from "./WatanLogo";
+import AccountButton from "./AccountButton";
 
 export function Logo({ light = false, className = "h-[58px] w-auto" }: { light?: boolean; className?: string }) {
   return <WatanLogo className={className} color={light ? "#ffffff" : "var(--ember)"} />;
@@ -51,6 +52,7 @@ export default function Header() {
             <Clock className="h-4 w-4 text-ember" />
             {hydrated ? (openNow ? `Ouvert jusqu’à ${today?.close}` : today && !today.closed ? `Ouvre à ${today.open}` : "Fermé aujourd’hui") : ""}
           </span>
+          <AccountButton />
           <button onClick={() => setCartOpen(true)} className="btn btn-primary btn-sm" aria-label={`Ouvrir le panier, ${count} articles`}>
             <ShoppingBag className="h-4 w-4" />
             <span className="hidden sm:inline">Panier</span>

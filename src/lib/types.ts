@@ -86,6 +86,7 @@ export type Order = {
     postcode?: string;
   };
   allergyNote?: string;
+  userId?: string; // Clerk user who placed it, when signed in
   slot: string; // "ASAP" or "18:30"
   payment: "card" | "cash";
   marketingOptIn: boolean;

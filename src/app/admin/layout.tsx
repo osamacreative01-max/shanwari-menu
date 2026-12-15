@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
+import { SignIn, SignOutButton } from "@clerk/nextjs";
 import { ClipboardList, UtensilsCrossed, Settings, Type, Tag, BarChart3, ExternalLink, LogOut } from "lucide-react";
 import { Logo } from "@/components/site/Header";
 import { useStore } from "@/lib/store";
@@ -47,6 +48,30 @@ function Login({ onIn }: { onIn: () => void }) {
   );
 }
 
+/** Dashboard sign-in when Clerk is on: only emails in ADMIN_EMAILS get in. */
+function ClerkLogin({ me }: { me: Me }) {
+  return (
+    <div className="grid min-h-screen place-items-center bg-char p-6">
+      {!me.signedIn ? (
+        <SignIn routing="hash" forceRedirectUrl="/admin" signUpForceRedirectUrl="/admin" />
+      ) : (
+        <div className="w-full max-w-sm rounded-3xl bg-paper p-8">
+          <Logo />
+          <h1 className="font-display mt-6 text-3xl font-semibold">No dashboard access</h1>
+          <p className="mt-3 text-sm text-muted">
+            {me.adminListSet
+              ? `${me.email ?? "This account"} is not on the staff list. Sign in with the restaurant’s email address.`
+              : "No staff email is set yet. Add ADMIN_EMAILS in Vercel, then redeploy."}
+          </p>
+          <SignOutButton redirectUrl="/admin">
+            <button className="btn btn-primary mt-6 w-full">Use another account</button>
+          </SignOutButton>
+        </div>
+      )}
+    </div>
+  );
+}
+
 /** Shows whether the last change reached the server. */
 function SaveBadge() {
   const save = useStore((s) => s.save);
@@ -64,7 +89,14 @@ function SaveBadge() {
   );
 }
 
-type Me = { admin: boolean; database: "supabase" | "local" | "none" };
+type Me = {
+  admin: boolean;
+  database: "supabase" | "local" | "none";
+  clerk?: boolean;
+  signedIn?: boolean;
+  email?: string | null;
+  adminListSet?: boolean;
+};
 
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
   const path = usePathname();
@@ -98,7 +130,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
   }, [me?.admin]);
 
   if (!me) return <div className="min-h-screen bg-char" />;
-  if (!me.admin) return <Login onIn={checkMe} />;
+  if (!me.admin) return me.clerk ? <ClerkLogin me={me} /> : <Login onIn={checkMe} />;
 
   return (
     <div className="min-h-screen bg-[#f3efe8] lg:grid lg:grid-cols-[260px_1fr]">
@@ -132,15 +164,23 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
           <Link href="/" target="_blank" className="flex min-h-11 items-center gap-2 rounded-xl px-3 text-sm text-white/70 hover:text-white">
             <ExternalLink className="h-4 w-4" /> View website
           </Link>
-          <button
-            onClick={async () => {
-              await fetch("/api/admin/logout", { method: "POST" });
-              setMe({ ...me, admin: false });
-            }}
-            className="flex min-h-11 w-full items-center gap-2 rounded-xl px-3 text-sm text-white/70 hover:text-white"
-          >
-            <LogOut className="h-4 w-4" /> Sign out
-          </button>
+          {me.clerk ? (
+            <SignOutButton redirectUrl="/admin">
+              <button className="flex min-h-11 w-full items-center gap-2 rounded-xl px-3 text-sm text-white/70 hover:text-white">
+                <LogOut className="h-4 w-4" /> Sign out
+              </button>
+            </SignOutButton>
+          ) : (
+            <button
+              onClick={async () => {
+                await fetch("/api/admin/logout", { method: "POST" });
+                setMe({ ...me, admin: false });
+              }}
+              className="flex min-h-11 w-full items-center gap-2 rounded-xl px-3 text-sm text-white/70 hover:text-white"
+            >
+              <LogOut className="h-4 w-4" /> Sign out
+            </button>
+          )}
         </div>
       </aside>
       <main id="main" className="min-w-0 p-5 lg:p-10">
