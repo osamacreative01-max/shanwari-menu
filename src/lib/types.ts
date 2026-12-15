@@ -88,6 +88,10 @@ export type Order = {
   allergyNote?: string;
   userId?: string; // Clerk user who placed it, when signed in
   feedback?: { rating: number; comment?: string; at: number }; // left by the customer after the order
+  source?: "online" | "counter"; // counter = taken by staff in the shop
+  dineIn?: boolean; // counter order eaten on site (sur place)
+  table?: string; // table number, for sur place
+  paid?: boolean; // counter: money taken (cash or card terminal)
   slot: string; // "ASAP" or "18:30"
   payment: "card" | "cash";
   marketingOptIn: boolean;

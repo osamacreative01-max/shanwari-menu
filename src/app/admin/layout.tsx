@@ -4,13 +4,14 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { SignIn, SignOutButton } from "@clerk/nextjs";
-import { ClipboardList, UtensilsCrossed, Settings, Type, Tag, BarChart3, ExternalLink, LogOut, Users, Star } from "lucide-react";
+import { ClipboardList, UtensilsCrossed, Settings, Type, Tag, BarChart3, ExternalLink, LogOut, Users, Star, ShoppingBasket } from "lucide-react";
 import { Logo } from "@/components/site/Header";
 import { useStore } from "@/lib/store";
 import { cx } from "@/lib/utils";
 
 const NAV = [
   { href: "/admin", label: "Live orders", icon: ClipboardList },
+  { href: "/admin/counter", label: "Counter order", icon: ShoppingBasket },
   { href: "/admin/menu", label: "Menu", icon: UtensilsCrossed },
   { href: "/admin/settings", label: "Hours and delivery", icon: Settings },
   { href: "/admin/content", label: "Website text", icon: Type },

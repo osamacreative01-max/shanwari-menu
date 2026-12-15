@@ -13,22 +13,28 @@ export type OrderRequest = {
   marketingOptIn: boolean;
   allergyNote?: string;
   customer: { name: string; phone: string; email: string; address?: string; postcode?: string };
+  dineIn?: boolean; // counter only: eaten on site
 };
 
 /**
  * Re-prices an order from the live menu so a customer can't change prices in
  * the browser. Returns the order to store, or an error message.
  */
-export function priceOrder(req: OrderRequest, site: SiteData): { order?: Omit<Order, "id" | "number" | "createdAt" | "status">; error?: string } {
+export function priceOrder(req: OrderRequest, site: SiteData, opts: { counter?: boolean } = {}): { order?: Omit<Order, "id" | "number" | "createdAt" | "status">; error?: string } {
   const { settings: s, menu, promos } = site;
-  if (s.busy) return { error: "La cuisine est en plein rush et a mis les commandes en pause. Réessayez dans quelques minutes." };
-  if (!s.demoAlwaysOpen && !isOpenNow(s)) return { error: "Nous sommes fermés pour le moment." };
-  if (req.type === "delivery" && !s.acceptDelivery) return { error: "La livraison n’est pas disponible pour le moment." };
-  if (req.type === "collection" && !s.acceptCollection) return { error: "La vente à emporter n’est pas disponible pour le moment." };
-  if (req.payment === "card" && !process.env.STRIPE_SECRET_KEY) return { error: "Le paiement en ligne n’est pas encore disponible. Payez à la livraison ou au retrait." };
-  if (req.payment === "cash" && !s.acceptCash) return { error: "Le paiement en espèces n’est pas disponible." };
+  // Counter orders are taken by staff in the shop: no opening-hours, pause or online-payment checks.
+  const counter = !!opts.counter;
+  if (counter) {
+    if (req.type !== "collection") return { error: "Counter orders are sur place or à emporter." };
+  } else if (s.busy) return { error: "La cuisine est en plein rush et a mis les commandes en pause. Réessayez dans quelques minutes." };
+  else if (!s.demoAlwaysOpen && !isOpenNow(s)) return { error: "Nous sommes fermés pour le moment." };
+  else if (req.type === "delivery" && !s.acceptDelivery) return { error: "La livraison n’est pas disponible pour le moment." };
+  else if (req.type === "collection" && !s.acceptCollection) return { error: "La vente à emporter n’est pas disponible pour le moment." };
+  else if (req.payment === "card" && !process.env.STRIPE_SECRET_KEY) return { error: "Le paiement en ligne n’est pas encore disponible. Payez à la livraison ou au retrait." };
+  else if (req.payment === "cash" && !s.acceptCash) return { error: "Le paiement en espèces n’est pas disponible." };
   if (!Array.isArray(req.lines) || req.lines.length === 0) return { error: "Votre panier est vide." };
-  if (!isPhone(String(req.customer?.phone ?? ""))) return { error: "Indiquez un numéro de téléphone valide." };
+  const phone = String(req.customer?.phone ?? "").trim();
+  if ((!counter || phone) && !isPhone(phone)) return { error: "Indiquez un numéro de téléphone valide." };
 
   const lines: CartLine[] = [];
   for (const l of req.lines) {
@@ -51,7 +57,7 @@ export function priceOrder(req: OrderRequest, site: SiteData): { order?: Omit<Or
   }
 
   const subtotal = lines.reduce((t, l) => t + l.unitPrice * l.qty, 0);
-  const deal = pizzaDeal(lines, req.type, s.pizzaDeals).discount;
+  const deal = pizzaDeal(lines, req.type, s.pizzaDeals && !(counter && req.dineIn)).discount;
   const afterDeal = subtotal - deal;
   const promo = promos.find((p) => p.active && p.code === req.promo?.trim().toUpperCase());
   const discount = deal + (promo && afterDeal >= promo.minOrder ? Math.round((afterDeal * promo.percent) / 100) : 0);

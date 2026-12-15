@@ -114,19 +114,19 @@ export const seedData = () => SEED;
 type OrderRow = { id: string; number: number; status: OrderStatus; created_at: string; data: Omit<Order, "id" | "number" | "status" | "createdAt"> };
 const fromRow = (r: OrderRow): Order => ({ ...r.data, id: r.id, number: r.number, status: r.status, createdAt: Date.parse(r.created_at) });
 
-export async function createOrder(data: Omit<Order, "id" | "number" | "createdAt" | "status">): Promise<Order> {
+export async function createOrder(data: Omit<Order, "id" | "number" | "createdAt" | "status">, status: OrderStatus = "new"): Promise<Order> {
   const id = crypto.randomUUID().replace(/-/g, "").slice(0, 12);
   if (usingSupabase) {
     const rows: OrderRow[] = await sb("/rest/v1/orders", {
       method: "POST",
       headers: { Prefer: "return=representation" },
-      body: JSON.stringify({ id, status: "new", data }),
+      body: JSON.stringify({ id, status, data }),
     });
     return fromRow(rows[0]);
   }
   const db = await readFile();
   const orders = db.orders ?? [];
-  const order: Order = { ...data, id, number: 1001 + orders.length, createdAt: Date.now(), status: "new" };
+  const order: Order = { ...data, id, number: 1001 + orders.length, createdAt: Date.now(), status };
   db.orders = [order, ...orders];
   await writeFile(db);
   return order;
@@ -200,6 +200,19 @@ export async function setOrderStatus(id: string, status: OrderStatus) {
   }
   const db = await readFile();
   db.orders = (db.orders ?? []).map((o) => (o.id === id ? { ...o, status } : o));
+  await writeFile(db);
+}
+
+/** Marks a counter order as paid (or not). */
+export async function setOrderPaid(id: string, paid: boolean) {
+  if (usingSupabase) {
+    const rows: OrderRow[] = await sb(`/rest/v1/orders?id=eq.${encodeURIComponent(id)}&select=*`);
+    if (!rows[0]) return;
+    await sb(`/rest/v1/orders?id=eq.${encodeURIComponent(id)}`, { method: "PATCH", body: JSON.stringify({ data: { ...rows[0].data, paid } }) });
+    return;
+  }
+  const db = await readFile();
+  db.orders = (db.orders ?? []).map((o) => (o.id === id ? { ...o, paid } : o));
   await writeFile(db);
 }
 

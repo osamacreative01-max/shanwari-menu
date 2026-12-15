@@ -1,10 +1,13 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { AlertTriangle, Bike, Store, Phone } from "lucide-react";
+import { AlertTriangle, Bike, Store, Phone, Printer, Utensils } from "lucide-react";
 import { useStore } from "@/lib/store";
 import { cx, money } from "@/lib/utils";
 import type { Order, OrderStatus } from "@/lib/types";
+import { printSlip } from "@/lib/print";
+
+const AUTO_PRINT_KEY = "eo:auto-print";
 
 const NEXT: Partial<Record<OrderStatus, { to: (o: Order) => OrderStatus; label: (o: Order) => string }>> = {
   new: { to: () => "accepted", label: () => "Accept" },
@@ -36,8 +39,15 @@ function beep() {
   } catch {}
 }
 
-function Ticket({ o, now }: { o: Order; now: number }) {
+function payLabel(o: Order) {
+  if (o.source === "counter") return o.paid ? `Paid · ${o.payment === "card" ? "card" : "cash"}` : `Unpaid · ${o.payment === "card" ? "card" : "cash"}`;
+  return o.payment === "card" ? "Paid by card" : "Cash due";
+}
+
+function Ticket({ o, now, autoPrint }: { o: Order; now: number; autoPrint: boolean }) {
   const setStatus = useStore((s) => s.setOrderStatus);
+  const setPaid = useStore((s) => s.setOrderPaid);
+  const settings = useStore((s) => s.settings);
   const n = NEXT[o.status];
   const mins = Math.max(0, Math.round((now - o.createdAt) / 60000));
   return (
@@ -45,11 +55,11 @@ function Ticket({ o, now }: { o: Order; now: number }) {
       <header className="flex items-start justify-between gap-2">
         <div>
           <p className="font-display text-2xl font-semibold">#{o.number}</p>
-          <p className="text-xs text-muted">{mins < 1 ? "Just now" : `${mins} min ago`} · {o.slot === "ASAP" ? "ASAP" : `for ${o.slot}`}</p>
+          <p className="text-xs text-muted">{mins < 1 ? "Just now" : `${mins} min ago`} · {o.slot === "ASAP" ? "ASAP" : `for ${o.slot}`}{o.source === "counter" ? " · counter" : ""}</p>
         </div>
         <span className={cx("flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-bold", o.type === "delivery" ? "bg-ember/10 text-ember-dark" : "bg-leaf/15 text-leaf")}>
-          {o.type === "delivery" ? <Bike className="h-3.5 w-3.5" /> : <Store className="h-3.5 w-3.5" />}
-          {o.type}
+          {o.type === "delivery" ? <Bike className="h-3.5 w-3.5" /> : o.dineIn ? <Utensils className="h-3.5 w-3.5" /> : <Store className="h-3.5 w-3.5" />}
+          {o.type === "delivery" ? "delivery" : o.dineIn ? (o.table ? `table ${o.table}` : "eat in") : "takeaway"}
         </span>
       </header>
       <ul className="mt-3 space-y-1 text-sm">
@@ -68,18 +78,31 @@ function Ticket({ o, now }: { o: Order; now: number }) {
       )}
       <div className="mt-3 space-y-0.5 border-t border-line pt-3 text-xs text-muted">
         <p className="font-semibold text-ink">{o.customer.name}</p>
-        <p className="flex items-center gap-1"><Phone className="h-3 w-3" /> {o.customer.phone}</p>
+        {o.customer.phone && <p className="flex items-center gap-1"><Phone className="h-3 w-3" /> {o.customer.phone}</p>}
         {o.customer.address && <p>{o.customer.address}, {o.customer.postcode}</p>}
-        <p>{money(o.total)} · {o.payment === "card" ? "Paid by card" : "Cash due"}</p>
+        <p className={cx(o.source === "counter" && !o.paid && "font-bold text-ember-dark")}>{money(o.total)} · {payLabel(o)}</p>
       </div>
       <div className="mt-4 flex gap-2">
         {n && (
-          <button onClick={() => setStatus(o.id, n.to(o))} className="btn btn-primary btn-sm flex-1">
+          <button
+            onClick={() => {
+              if (o.status === "new" && autoPrint) printSlip(o, "kitchen", settings);
+              setStatus(o.id, n.to(o));
+            }}
+            className="btn btn-primary btn-sm flex-1"
+          >
             {n.label(o)}
           </button>
         )}
         {o.status === "new" && (
           <button onClick={() => setStatus(o.id, "rejected")} className="btn btn-ghost btn-sm">Reject</button>
+        )}
+      </div>
+      <div className="mt-2 flex flex-wrap gap-2">
+        <button onClick={() => printSlip(o, "kitchen", settings)} className="btn btn-ghost btn-sm"><Printer className="h-3.5 w-3.5" /> Kitchen slip</button>
+        <button onClick={() => printSlip(o, "receipt", settings)} className="btn btn-ghost btn-sm"><Printer className="h-3.5 w-3.5" /> Ticket</button>
+        {o.source === "counter" && !o.paid && (
+          <button onClick={() => setPaid(o.id, true)} className="btn btn-ghost btn-sm">Mark paid</button>
         )}
       </div>
     </article>
@@ -92,6 +115,14 @@ export default function LiveOrders() {
   const prev = useRef(newCount);
   const [sound, setSound] = useState(false);
   const [now, setNow] = useState(() => Date.now());
+  // Read on the client only: the dashboard renders after the login check.
+  const [autoPrint, setAutoPrint] = useState(() => typeof window !== "undefined" && localStorage.getItem(AUTO_PRINT_KEY) === "1");
+  const toggleAutoPrint = () => {
+    setAutoPrint((v) => {
+      localStorage.setItem(AUTO_PRINT_KEY, v ? "0" : "1");
+      return !v;
+    });
+  };
 
   useEffect(() => {
     if (sound && newCount > prev.current) beep();
@@ -111,9 +142,14 @@ export default function LiveOrders() {
           <h1 className="font-display text-4xl font-semibold">Live orders</h1>
           <p className="mt-1 text-muted">New orders appear here instantly. Keep this screen open on the kitchen tablet.</p>
         </div>
-        <button onClick={() => { setSound((v) => !v); if (!sound) beep(); }} className={cx("btn btn-sm", sound ? "btn-primary" : "btn-ghost")}>
-          {sound ? "Sound alerts on" : "Turn on sound alerts"}
-        </button>
+        <div className="flex flex-wrap gap-2">
+          <button onClick={toggleAutoPrint} aria-pressed={autoPrint} className={cx("btn btn-sm", autoPrint ? "btn-primary" : "btn-ghost")}>
+            <Printer className="h-4 w-4" /> {autoPrint ? "Print slip on Accept: on" : "Print slip on Accept: off"}
+          </button>
+          <button onClick={() => { setSound((v) => !v); if (!sound) beep(); }} className={cx("btn btn-sm", sound ? "btn-primary" : "btn-ghost")}>
+            {sound ? "Sound alerts on" : "Turn on sound alerts"}
+          </button>
+        </div>
       </div>
 
       {orders.length === 0 && (
@@ -132,7 +168,7 @@ export default function LiveOrders() {
                 {c.title} <span className="text-sm text-muted">{list.length}</span>
               </h2>
               <div className="space-y-3">
-                {list.map((o) => <Ticket key={o.id} o={o} now={now} />)}
+                {list.map((o) => <Ticket key={o.id} o={o} now={now} autoPrint={autoPrint} />)}
               </div>
             </section>
           );

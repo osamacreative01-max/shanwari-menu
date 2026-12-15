@@ -1,15 +1,31 @@
+import { connection } from "next/server";
 import { isAdmin, unauthorized } from "@/lib/server/auth";
-import { setOrderStatus } from "@/lib/server/db";
+import { getOrder, setOrderPaid, setOrderStatus } from "@/lib/server/db";
 import type { OrderStatus } from "@/lib/types";
 
 const STATUSES: OrderStatus[] = ["new", "accepted", "preparing", "ready", "out", "completed", "rejected"];
 
+/** One order, for printing its kitchen slip or receipt. */
+export async function GET(_request: Request, ctx: RouteContext<"/api/admin/orders/[id]">) {
+  await connection();
+  if (!(await isAdmin())) return unauthorized();
+  const { id } = await ctx.params;
+  const order = await getOrder(id);
+  if (!order) return Response.json({ error: "Order not found." }, { status: 404 });
+  return Response.json({ order }, { headers: { "Cache-Control": "no-store" } });
+}
+
+/** Changes an order's status, or marks a counter order as paid. */
 export async function PATCH(request: Request, ctx: RouteContext<"/api/admin/orders/[id]">) {
   if (!(await isAdmin())) return unauthorized();
   const { id } = await ctx.params;
-  const { status } = await request.json().catch(() => ({}));
-  if (!STATUSES.includes(status)) return Response.json({ error: "Unknown status." }, { status: 400 });
+  const { status, paid } = await request.json().catch(() => ({}));
   try {
+    if (typeof paid === "boolean") {
+      await setOrderPaid(id, paid);
+      return Response.json({ ok: true });
+    }
+    if (!STATUSES.includes(status)) return Response.json({ error: "Unknown status." }, { status: 400 });
     await setOrderStatus(id, status);
     return Response.json({ ok: true });
   } catch (e) {

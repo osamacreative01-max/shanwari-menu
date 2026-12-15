@@ -43,6 +43,7 @@ type State = {
 
   loadOrders: () => Promise<void>;
   setOrderStatus: (id: string, s: OrderStatus) => void;
+  setOrderPaid: (id: string, paid: boolean) => void;
   loadPromos: () => Promise<void>;
 
   upsertItem: (item: MenuItem) => void;
@@ -131,6 +132,12 @@ export const useStore = create<State>()(
         setOrderStatus: (id, status) => {
           set({ orders: get().orders.map((o) => (o.id === id ? { ...o, status } : o)) });
           api(`/api/admin/orders/${id}`, { method: "PATCH", body: JSON.stringify({ status }) }).catch((e) =>
+            set({ save: { status: "error", message: (e as Error).message } }),
+          );
+        },
+        setOrderPaid: (id, paid) => {
+          set({ orders: get().orders.map((o) => (o.id === id ? { ...o, paid } : o)) });
+          api(`/api/admin/orders/${id}`, { method: "PATCH", body: JSON.stringify({ paid }) }).catch((e) =>
             set({ save: { status: "error", message: (e as Error).message } }),
           );
         },
