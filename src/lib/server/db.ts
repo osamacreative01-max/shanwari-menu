@@ -148,6 +148,40 @@ export async function listOrders(limit = 300): Promise<Order[]> {
   return ((await readFile()).orders ?? []).slice(0, limit);
 }
 
+/** Every order placed in [from, to) (milliseconds), oldest first. Pages through Supabase 1000 rows at a time. */
+export async function listOrdersBetween(from: number, to: number): Promise<Order[]> {
+  if (usingSupabase) {
+    const out: Order[] = [];
+    const range = `created_at=gte.${new Date(from).toISOString()}&created_at=lt.${new Date(to).toISOString()}`;
+    for (let offset = 0; offset < 50_000; offset += 1000) {
+      const rows: OrderRow[] = await sb(`/rest/v1/orders?select=*&${range}&order=created_at.asc&limit=1000&offset=${offset}`);
+      out.push(...rows.map(fromRow));
+      if (rows.length < 1000) break;
+    }
+    return out;
+  }
+  return ((await readFile()).orders ?? []).filter((o) => o.createdAt >= from && o.createdAt < to).reverse();
+}
+
+/** Saves the customer's rating for an order (once). */
+export async function setOrderFeedback(id: string, feedback: NonNullable<Order["feedback"]>) {
+  if (usingSupabase) {
+    const rows: OrderRow[] = await sb(`/rest/v1/orders?id=eq.${encodeURIComponent(id)}&select=*`);
+    if (!rows[0]) return null;
+    await sb(`/rest/v1/orders?id=eq.${encodeURIComponent(id)}`, {
+      method: "PATCH",
+      body: JSON.stringify({ data: { ...rows[0].data, feedback } }),
+    });
+    return fromRow({ ...rows[0], data: { ...rows[0].data, feedback } });
+  }
+  const db = await readFile();
+  const order = db.orders?.find((o) => o.id === id);
+  if (!order) return null;
+  order.feedback = feedback;
+  await writeFile(db);
+  return order;
+}
+
 /** A signed-in customer's own orders, newest first. */
 export async function listOrdersForUser(userId: string, limit = 50): Promise<Order[]> {
   if (usingSupabase) {

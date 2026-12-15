@@ -87,6 +87,7 @@ export type Order = {
   };
   allergyNote?: string;
   userId?: string; // Clerk user who placed it, when signed in
+  feedback?: { rating: number; comment?: string; at: number }; // left by the customer after the order
   slot: string; // "ASAP" or "18:30"
   payment: "card" | "cash";
   marketingOptIn: boolean;

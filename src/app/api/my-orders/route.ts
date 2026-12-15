@@ -19,6 +19,7 @@ export async function GET() {
         type: o.type,
         total: o.total,
         lines: o.lines.map((l) => ({ name: l.name, qty: l.qty })),
+        feedback: o.feedback ? { rating: o.feedback.rating } : undefined,
       })),
     });
   } catch (e) {

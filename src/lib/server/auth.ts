@@ -54,18 +54,37 @@ export async function customerId() {
   return (await auth()).userId ?? null;
 }
 
+type AdminState = { signedIn: boolean; email: string | null; admin: boolean; adminListSet: boolean };
+
+/*
+ * The dashboard polls every few seconds. Looking the user up at Clerk on every
+ * request is slow, so a user's admin check is remembered for one minute.
+ */
+const CHECK_TTL = 60_000;
+const checked = new Map<string, { at: number; state: AdminState }>();
+
 /** Who is looking at the dashboard, for the sign-in screen. */
-export async function clerkAdminState() {
-  const user = clerkEnabled && (await auth()).userId ? await currentUser() : null;
+export async function clerkAdminState(): Promise<AdminState> {
+  const adminListSet = ADMIN_EMAILS.length > 0;
+  const userId = clerkEnabled ? (await auth()).userId : null;
+  if (!userId) return { signedIn: false, email: null, admin: false, adminListSet };
+
+  const hit = checked.get(userId);
+  if (hit && Date.now() - hit.at < CHECK_TTL) return hit.state;
+
+  const user = await currentUser();
   const emails = (user?.emailAddresses ?? [])
     .filter((e) => e.verification?.status === "verified")
     .map((e) => e.emailAddress.toLowerCase());
-  return {
+  const state = {
     signedIn: Boolean(user),
     email: user?.primaryEmailAddress?.emailAddress ?? emails[0] ?? null,
     admin: emails.some((e) => ADMIN_EMAILS.includes(e)),
-    adminListSet: ADMIN_EMAILS.length > 0,
+    adminListSet,
   };
+  if (checked.size > 500) checked.clear();
+  checked.set(userId, { at: Date.now(), state });
+  return state;
 }
 
 export async function isAdmin() {

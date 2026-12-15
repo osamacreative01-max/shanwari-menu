@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { Check } from "lucide-react";
+import { Check, Star } from "lucide-react";
 import { useHydrated, useStore } from "@/lib/store";
 import { cx, money } from "@/lib/utils";
 import type { Order, OrderStatus } from "@/lib/types";
@@ -45,14 +45,84 @@ const FLOW: Record<"delivery" | "collection", { s: OrderStatus; label: string }[
   ],
 };
 
+/** After the order is done the customer can leave a star rating and a comment, once. */
+function Feedback({ order }: { order: Order }) {
+  const [rating, setRating] = useState(0);
+  const [hover, setHover] = useState(0);
+  const [comment, setComment] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [sent, setSent] = useState<Order["feedback"]>();
+  const done = order.feedback ?? sent;
+
+  if (done)
+    return (
+      <div className="mt-10 rounded-3xl bg-paper p-6">
+        <h2 className="font-display text-2xl font-semibold">Merci pour votre avis !</h2>
+        <p className="mt-2 flex gap-0.5 text-ember" aria-label={`${done.rating} sur 5`}>
+          {[1, 2, 3, 4, 5].map((n) => (
+            <Star key={n} className={cx("h-5 w-5", n <= done.rating ? "fill-current" : "text-line")} />
+          ))}
+        </p>
+        {done.comment && <p className="mt-2 text-sm text-muted">« {done.comment} »</p>}
+      </div>
+    );
+
+  return (
+    <form
+      className="mt-10 rounded-3xl bg-paper p-6"
+      onSubmit={async (e) => {
+        e.preventDefault();
+        if (!rating) return setError("Choisissez une note de 1 à 5 étoiles.");
+        setBusy(true);
+        setError("");
+        const res = await fetch(`/api/orders/${order.id}/feedback`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ rating, comment }),
+        });
+        const d = await res.json().catch(() => ({}));
+        setBusy(false);
+        if (res.ok) setSent(d.feedback);
+        else setError(d.error || "Votre avis n’a pas pu être envoyé.");
+      }}
+    >
+      <h2 className="font-display text-2xl font-semibold">Votre avis compte</h2>
+      <p className="mt-1 text-sm text-muted">Comment s’est passée votre commande ?</p>
+      <div className="mt-4 flex gap-1" role="radiogroup" aria-label="Note" onMouseLeave={() => setHover(0)}>
+        {[1, 2, 3, 4, 5].map((n) => (
+          <button
+            key={n}
+            type="button"
+            role="radio"
+            aria-checked={rating === n}
+            aria-label={`${n} étoile${n > 1 ? "s" : ""}`}
+            onClick={() => setRating(n)}
+            onMouseEnter={() => setHover(n)}
+            className="grid h-11 w-11 place-items-center rounded-full text-ember transition hover:scale-110"
+          >
+            <Star className={cx("h-8 w-8", n <= (hover || rating) ? "fill-current" : "text-line")} />
+          </button>
+        ))}
+      </div>
+      <label htmlFor="fb" className="label mt-4">Un commentaire ? (facultatif)</label>
+      <textarea id="fb" rows={3} maxLength={500} className="field" value={comment} onChange={(e) => setComment(e.target.value)} placeholder="Goût, cuisson, livraison…" />
+      {error && <p role="alert" className="mt-2 text-sm font-semibold text-ember-dark">{error}</p>}
+      <button className="btn btn-primary mt-4" disabled={busy}>{busy ? "Envoi…" : "Envoyer mon avis"}</button>
+    </form>
+  );
+}
+
 export default function OrderPage() {
   const hydrated = useHydrated();
   const lastId = useStore((s) => s.lastOrderId);
   const settings = useStore((s) => s.settings);
+  // /order?id=… opens a past order (from "Mes commandes"); otherwise the last one placed here.
+  const qid = hydrated ? new URLSearchParams(window.location.search).get("id") : null;
   useEffect(() => {
     window.scrollTo(0, 0);
   }, []);
-  const order = useTrackedOrder(hydrated ? lastId : undefined);
+  const order = useTrackedOrder(hydrated ? (qid ?? lastId) : undefined);
   if (!hydrated || order === undefined) return <div className="min-h-[70vh]" />;
 
   if (!order)
@@ -117,6 +187,7 @@ export default function OrderPage() {
           <div className="flex justify-between text-xs text-muted"><dt>Dont TVA</dt><dd>{money(order.vat)}</dd></div>
         </dl>
       </div>
+      {order.status === "completed" && <Feedback order={order} />}
       <p className="mt-6 text-sm text-muted">Cette page se met à jour toute seule. Paiement à la livraison ou au retrait, en espèces ou par carte.</p>
     </section>
   );

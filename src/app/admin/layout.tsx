@@ -2,9 +2,9 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { SignIn, SignOutButton } from "@clerk/nextjs";
-import { ClipboardList, UtensilsCrossed, Settings, Type, Tag, BarChart3, ExternalLink, LogOut } from "lucide-react";
+import { ClipboardList, UtensilsCrossed, Settings, Type, Tag, BarChart3, ExternalLink, LogOut, Users, Star } from "lucide-react";
 import { Logo } from "@/components/site/Header";
 import { useStore } from "@/lib/store";
 import { cx } from "@/lib/utils";
@@ -16,6 +16,8 @@ const NAV = [
   { href: "/admin/content", label: "Website text", icon: Type },
   { href: "/admin/promos", label: "Promo codes", icon: Tag },
   { href: "/admin/reports", label: "Reports", icon: BarChart3 },
+  { href: "/admin/customers", label: "Customers", icon: Users },
+  { href: "/admin/feedback", label: "Feedback", icon: Star },
 ];
 
 function Login({ onIn }: { onIn: () => void }) {
@@ -112,11 +114,27 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
       .catch(() => setMe({ admin: false, database: "none" }));
   }, []);
 
+  const clerkRef = useRef(false);
+  useEffect(() => {
+    clerkRef.current = Boolean(me?.clerk);
+  }, [me?.clerk]);
+
   useEffect(() => {
     checkMe();
-    const out = () => setMe((m) => (m ? { ...m, admin: false } : m));
+    let retry: ReturnType<typeof setTimeout> | undefined;
+    const out = () => {
+      // With Clerk, a 401 can just mean the session cookie was being refreshed
+      // (for example right after Google sign-in): ask the server again shortly.
+      if (clerkRef.current) {
+        clearTimeout(retry);
+        retry = setTimeout(checkMe, 1500);
+      } else setMe((m) => (m ? { ...m, admin: false } : m));
+    };
     window.addEventListener("eo:signed-out", out);
-    return () => window.removeEventListener("eo:signed-out", out);
+    return () => {
+      clearTimeout(retry);
+      window.removeEventListener("eo:signed-out", out);
+    };
   }, [checkMe]);
 
   // Orders refresh every 5 seconds while the dashboard is open.

@@ -16,6 +16,7 @@ type MyOrder = {
   type: OrderType;
   total: number;
   lines: { name: string; qty: number }[];
+  feedback?: { rating: number };
 };
 
 const STATUS: Record<OrderStatus, string> = {
@@ -67,7 +68,19 @@ function Orders() {
               {new Date(o.createdAt).toLocaleString("fr-FR", { dateStyle: "medium", timeStyle: "short" })} · {o.type === "delivery" ? "Livraison" : "À emporter"}
             </p>
             <p className="mt-3 text-sm">{o.lines.map((l) => `${l.qty} × ${l.name}`).join(", ")}</p>
-            <p className="mt-2 font-bold">{money(o.total)}</p>
+            <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
+              <p className="font-bold">{money(o.total)}</p>
+              {o.feedback ? (
+                <span className="text-sm font-semibold text-ember" aria-label={`Votre note : ${o.feedback.rating} sur 5`}>
+                  {"★".repeat(o.feedback.rating)}
+                  <span className="text-line">{"★".repeat(5 - o.feedback.rating)}</span>
+                </span>
+              ) : (
+                <Link href={`/order?id=${o.id}`} className="btn btn-ghost btn-sm">
+                  {o.status === "completed" ? "Donner mon avis" : o.status === "rejected" ? "Voir le détail" : "Suivre la commande"}
+                </Link>
+              )}
+            </div>
           </li>
         ))}
       </ul>
