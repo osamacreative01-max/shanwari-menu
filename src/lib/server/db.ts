@@ -107,7 +107,6 @@ export async function saveSiteData<K extends DataKey>(key: K, value: SiteData[K]
   await writeFile(db);
 }
 
-export const seedData = () => SEED;
 
 /* ---------------- orders ---------------- */
 
@@ -180,6 +179,26 @@ export async function setOrderFeedback(id: string, feedback: NonNullable<Order["
   order.feedback = feedback;
   await writeFile(db);
   return order;
+}
+
+/**
+ * How many orders were placed since a time with this phone key or this network key.
+ * Used to stop someone flooding the kitchen with fake orders.
+ */
+export async function countRecentOrders(since: number, keys: { phoneKey?: string; ipKey?: string }) {
+  const sinceIso = new Date(since).toISOString();
+  const count = async (field: "phoneKey" | "ipKey", value?: string) => {
+    if (!value) return 0;
+    if (usingSupabase) {
+      const rows: { id: string }[] = await sb(
+        `/rest/v1/orders?select=id&created_at=gte.${encodeURIComponent(sinceIso)}&data->>${field}=eq.${encodeURIComponent(value)}&limit=50`,
+      );
+      return rows.length;
+    }
+    return ((await readFile()).orders ?? []).filter((o) => o.createdAt >= since && o[field] === value).length;
+  };
+  const [phone, ip] = await Promise.all([count("phoneKey", keys.phoneKey), count("ipKey", keys.ipKey)]);
+  return { phone, ip };
 }
 
 /** A signed-in customer's own orders, newest first. */

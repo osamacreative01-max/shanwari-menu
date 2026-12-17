@@ -2,7 +2,6 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { Download } from "lucide-react";
-import { useStore } from "@/lib/store";
 import { cx, money } from "@/lib/utils";
 import { downloadFile, euros, toCsv } from "@/lib/csv";
 import type { OrderStatus, OrderType } from "@/lib/types";
@@ -66,7 +65,6 @@ function rangeFor(key: PeriodKey, custom: { from: string; to: string }): [Date, 
 const fmtDay = (d: Date) => d.toLocaleDateString("fr-FR", { day: "numeric", month: "short" });
 
 export default function Reports() {
-  const reset = useStore((s) => s.resetDemo);
   const [period, setPeriod] = useState<PeriodKey>("today");
   const [custom, setCustom] = useState(() => {
     const t = startOfDay(new Date());
@@ -273,12 +271,6 @@ export default function Reports() {
             ))}
           </ul>
         )}
-      </section>
-
-      <section className="mt-10 rounded-2xl border border-line p-6">
-        <h2 className="text-lg font-bold">Sample data</h2>
-        <p className="mt-1 text-sm text-muted">Puts the menu, categories, settings and promo codes back to how the sample started. Orders are kept.</p>
-        <button onClick={() => confirm("Reset the menu and settings to the sample? Your changes will be lost.") && reset()} className="btn btn-ghost btn-sm mt-4">Reset sample data</button>
       </section>
     </div>
   );

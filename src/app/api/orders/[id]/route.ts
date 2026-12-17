@@ -7,5 +7,9 @@ export async function GET(_req: Request, ctx: RouteContext<"/api/orders/[id]">) 
   const { id } = await ctx.params;
   const order = await getOrder(id);
   if (!order) return Response.json({ error: "Order not found." }, { status: 404 });
-  return Response.json({ order }, { headers: { "Cache-Control": "no-store" } });
+  // Anti-spam keys stay on the server.
+  const { phoneKey: _p, ipKey: _i, ...publicOrder } = order;
+  void _p;
+  void _i;
+  return Response.json({ order: publicOrder }, { headers: { "Cache-Control": "no-store" } });
 }

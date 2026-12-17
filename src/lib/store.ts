@@ -53,7 +53,6 @@ type State = {
   deleteCategory: (id: string) => void;
   updateSettings: (p: Partial<Settings>) => void;
   setPromos: (p: Promo[]) => void;
-  resetDemo: () => Promise<void>;
 };
 
 async function api<T>(url: string, init?: RequestInit): Promise<T> {
@@ -175,10 +174,6 @@ export const useStore = create<State>()(
         setPromos: (p) => {
           set({ promos: p });
           queueSave("promos", 0);
-        },
-        resetDemo: async () => {
-          await api("/api/admin/reset", { method: "POST" });
-          await Promise.all([get().loadSite(), get().loadPromos(), get().loadOrders()]);
         },
       };
     },

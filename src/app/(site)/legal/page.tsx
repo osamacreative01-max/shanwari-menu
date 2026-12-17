@@ -34,7 +34,7 @@ export default function LegalPage() {
       <h3 className="mt-6 font-bold">Pourquoi</h3>
       <p className="mt-2">
         Préparer, livrer et suivre votre commande, vous contacter en cas de problème, afficher l’historique de vos commandes dans votre compte et
-        améliorer notre service grâce aux avis (base légale : exécution de la commande). Les offres par e-mail ne sont envoyées qu’avec votre accord,
+        améliorer notre service grâce aux avis (base légale : exécution de la commande). Pour bloquer les fausses commandes en série, nous gardons aussi une empreinte chiffrée de votre adresse réseau, qui ne permet pas de retrouver l’adresse elle-même (base légale : intérêt légitime). Les offres par e-mail ne sont envoyées qu’avec votre accord,
         donné en cochant la case prévue, et chaque e-mail permet de se désinscrire (base légale : consentement).
       </p>
       <h3 className="mt-6 font-bold">Qui y a accès</h3>

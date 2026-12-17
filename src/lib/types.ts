@@ -92,6 +92,8 @@ export type Order = {
   dineIn?: boolean; // counter order eaten on site (sur place)
   table?: string; // table number, for sur place
   paid?: boolean; // counter: money taken (cash or card terminal)
+  phoneKey?: string; // last 9 digits of the phone, to spot repeated orders
+  ipKey?: string; // hashed network address, to spot repeated orders (never the address itself)
   slot: string; // "ASAP" or "18:30"
   payment: "card" | "cash";
   marketingOptIn: boolean;
