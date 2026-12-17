@@ -2,7 +2,7 @@ import "server-only";
 import { promises as fs } from "fs";
 import path from "path";
 import { seedCategories, seedMenu, seedPromos, seedSettings } from "@/lib/seed";
-import type { Category, MenuItem, Order, OrderStatus, Promo, Settings } from "@/lib/types";
+import type { Category, MenuItem, Order, OrderStatus, Promo, Settings, TeamMember } from "@/lib/types";
 
 /*
  * Storage for everything the restaurant edits, plus orders.
@@ -58,7 +58,7 @@ async function sb(pathname: string, init: RequestInit = {}) {
 /* ---------------- local file fallback ---------------- */
 
 const FILE = path.join(process.cwd(), ".data", "db.json");
-type FileDb = Partial<SiteData> & { orders?: Order[] };
+type FileDb = Partial<SiteData> & { orders?: Order[]; team?: TeamMember[] };
 
 async function readFile(): Promise<FileDb> {
   try {
@@ -91,6 +91,30 @@ export async function getSiteData(): Promise<SiteData> {
     settings: { ...SEED.settings, ...(db.settings ?? {}) },
     promos: db.promos ?? SEED.promos,
   };
+}
+
+/* ---------------- dashboard team (never sent to the public site) ---------------- */
+
+export async function getTeam(): Promise<TeamMember[]> {
+  if (usingSupabase) {
+    const rows: { value: TeamMember[] }[] = await sb("/rest/v1/site_data?select=value&key=eq.team");
+    return Array.isArray(rows[0]?.value) ? rows[0].value : [];
+  }
+  return (await readFile()).team ?? [];
+}
+
+export async function saveTeam(team: TeamMember[]) {
+  if (usingSupabase) {
+    await sb("/rest/v1/site_data", {
+      method: "POST",
+      headers: { Prefer: "resolution=merge-duplicates" },
+      body: JSON.stringify({ key: "team", value: team }),
+    });
+    return;
+  }
+  const db = await readFile();
+  db.team = team;
+  await writeFile(db);
 }
 
 export async function saveSiteData<K extends DataKey>(key: K, value: SiteData[K]) {

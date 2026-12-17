@@ -3,10 +3,14 @@ import { createHmac, timingSafeEqual } from "crypto";
 import { cookies } from "next/headers";
 import { auth, currentUser } from "@clerk/nextjs/server";
 import { clerkEnabled } from "@/lib/clerk";
+import { getTeam } from "@/lib/server/db";
+import type { TeamRole } from "@/lib/types";
 
 /*
- * With Clerk on, the dashboard is for signed-in users whose verified email is
- * listed in ADMIN_EMAILS (comma separated). Without Clerk:
+ * With Clerk on, the dashboard is for signed-in users with a verified email:
+ * emails in ADMIN_EMAILS (comma separated, set in Vercel) are always owners;
+ * owners can add more owners or staff on the Team page. Staff only get live
+ * and counter orders. Without Clerk:
  * one shared staff password (ADMIN_PASSWORD). Signing in sets an httpOnly
  * cookie signed with SESSION_SECRET. Local development falls back to "1234".
  */
@@ -54,7 +58,7 @@ export async function customerId() {
   return (await auth()).userId ?? null;
 }
 
-type AdminState = { signedIn: boolean; email: string | null; admin: boolean; adminListSet: boolean };
+type AdminState = { signedIn: boolean; email: string | null; admin: boolean; role: TeamRole | null; adminListSet: boolean };
 
 /*
  * The dashboard polls every few seconds. Looking the user up at Clerk on every
@@ -63,11 +67,19 @@ type AdminState = { signedIn: boolean; email: string | null; admin: boolean; adm
 const CHECK_TTL = 60_000;
 const checked = new Map<string, { at: number; state: AdminState }>();
 
+/** Forget remembered roles, so a Team change counts at once. */
+export function clearRoleCache() {
+  checked.clear();
+}
+
+/** The owners named in Vercel (ADMIN_EMAILS). The Team page can't remove them. */
+export const envOwners = () => [...ADMIN_EMAILS];
+
 /** Who is looking at the dashboard, for the sign-in screen. */
 export async function clerkAdminState(): Promise<AdminState> {
   const adminListSet = ADMIN_EMAILS.length > 0;
   const userId = clerkEnabled ? (await auth()).userId : null;
-  if (!userId) return { signedIn: false, email: null, admin: false, adminListSet };
+  if (!userId) return { signedIn: false, email: null, admin: false, role: null, adminListSet };
 
   const hit = checked.get(userId);
   if (hit && Date.now() - hit.at < CHECK_TTL) return hit.state;
@@ -76,10 +88,17 @@ export async function clerkAdminState(): Promise<AdminState> {
   const emails = (user?.emailAddresses ?? [])
     .filter((e) => e.verification?.status === "verified")
     .map((e) => e.emailAddress.toLowerCase());
-  const state = {
+  let role: TeamRole | null = emails.some((e) => ADMIN_EMAILS.includes(e)) ? "owner" : null;
+  if (!role && emails.length) {
+    const team = await getTeam().catch(() => []);
+    const roles = team.filter((m) => emails.includes(m.email.toLowerCase())).map((m) => m.role);
+    role = roles.includes("owner") ? "owner" : roles.includes("staff") ? "staff" : null;
+  }
+  const state: AdminState = {
     signedIn: Boolean(user),
     email: user?.primaryEmailAddress?.emailAddress ?? emails[0] ?? null,
-    admin: emails.some((e) => ADMIN_EMAILS.includes(e)),
+    admin: role !== null,
+    role,
     adminListSet,
   };
   if (checked.size > 500) checked.clear();
@@ -87,12 +106,23 @@ export async function clerkAdminState(): Promise<AdminState> {
   return state;
 }
 
-export async function isAdmin() {
-  if (clerkEnabled) return (await clerkAdminState()).admin;
+/** The dashboard role of whoever is asking: "owner", "staff" or null. The shared password counts as owner. */
+export async function dashboardRole(): Promise<TeamRole | null> {
+  if (clerkEnabled) return (await clerkAdminState()).role;
   const v = (await cookies()).get(COOKIE)?.value;
-  if (!v) return false;
+  if (!v) return null;
   const [exp, sig] = v.split(".");
-  return !!exp && !!sig && safeEqual(sig, sign(exp)) && Number(exp) > Date.now();
+  return !!exp && !!sig && safeEqual(sig, sign(exp)) && Number(exp) > Date.now() ? "owner" : null;
+}
+
+/** Owner only: menu, prices, settings, promo codes, reports, customers, feedback, team. */
+export async function isAdmin() {
+  return (await dashboardRole()) === "owner";
+}
+
+/** Owner or staff: live orders, counter orders, pausing new orders. */
+export async function isStaff() {
+  return (await dashboardRole()) !== null;
 }
 
 export function unauthorized() {

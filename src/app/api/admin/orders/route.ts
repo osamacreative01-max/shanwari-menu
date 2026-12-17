@@ -1,10 +1,10 @@
 import { connection } from "next/server";
-import { isAdmin, unauthorized } from "@/lib/server/auth";
+import { isStaff, unauthorized } from "@/lib/server/auth";
 import { listOrders } from "@/lib/server/db";
 
 export async function GET() {
   await connection();
-  if (!(await isAdmin())) return unauthorized();
+  if (!(await isStaff())) return unauthorized();
   try {
     return Response.json({ orders: await listOrders() }, { headers: { "Cache-Control": "no-store" } });
   } catch (e) {

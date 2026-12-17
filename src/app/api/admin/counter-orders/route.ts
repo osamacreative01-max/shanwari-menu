@@ -1,4 +1,4 @@
-import { isAdmin, unauthorized } from "@/lib/server/auth";
+import { isStaff, unauthorized } from "@/lib/server/auth";
 import { createOrder, getSiteData } from "@/lib/server/db";
 import { priceOrder, type OrderRequest } from "@/lib/server/pricing";
 
@@ -8,7 +8,7 @@ import { priceOrder, type OrderRequest } from "@/lib/server/pricing";
  * the kitchen ("accepted"), so it lands in the "In the kitchen" column.
  */
 export async function POST(request: Request) {
-  if (!(await isAdmin())) return unauthorized();
+  if (!(await isStaff())) return unauthorized();
   const body = (await request.json().catch(() => null)) as (Partial<OrderRequest> & { table?: string; paid?: boolean }) | null;
   if (!body) return Response.json({ error: "Bad request." }, { status: 400 });
   const dineIn = !!body.dineIn;

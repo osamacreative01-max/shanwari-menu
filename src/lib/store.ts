@@ -52,6 +52,7 @@ type State = {
   upsertCategory: (c: Category) => void;
   deleteCategory: (id: string) => void;
   updateSettings: (p: Partial<Settings>) => void;
+  setBusy: (busy: boolean) => void;
   setPromos: (p: Promo[]) => void;
 };
 
@@ -166,6 +167,12 @@ export const useStore = create<State>()(
         deleteCategory: (id) => {
           set({ categories: get().categories.filter((c) => c.id !== id) });
           queueSave("categories", 0);
+        },
+        setBusy: (busy) => {
+          set({ settings: { ...get().settings, busy }, save: { status: "saving" } });
+          api("/api/admin/kitchen", { method: "PATCH", body: JSON.stringify({ busy }) })
+            .then(() => set({ save: { status: "saved" } }))
+            .catch((e) => set({ settings: { ...get().settings, busy: !busy }, save: { status: "error", message: (e as Error).message } }));
         },
         updateSettings: (p) => {
           set({ settings: { ...get().settings, ...p } });

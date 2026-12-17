@@ -4,14 +4,15 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { SignIn, SignOutButton } from "@clerk/nextjs";
-import { ClipboardList, UtensilsCrossed, Settings, Type, Tag, BarChart3, ExternalLink, LogOut, Users, Star, ShoppingBasket } from "lucide-react";
+import { ClipboardList, UtensilsCrossed, Settings, Type, Tag, BarChart3, ExternalLink, LogOut, Users, Star, ShoppingBasket, UserCog } from "lucide-react";
 import { Logo } from "@/components/site/Header";
 import { useStore } from "@/lib/store";
 import { cx } from "@/lib/utils";
 
+/** Staff see only the pages marked staff; owners see everything. */
 const NAV = [
-  { href: "/admin", label: "Live orders", icon: ClipboardList },
-  { href: "/admin/counter", label: "Counter order", icon: ShoppingBasket },
+  { href: "/admin", label: "Live orders", icon: ClipboardList, staff: true },
+  { href: "/admin/counter", label: "Counter order", icon: ShoppingBasket, staff: true },
   { href: "/admin/menu", label: "Menu", icon: UtensilsCrossed },
   { href: "/admin/settings", label: "Hours and delivery", icon: Settings },
   { href: "/admin/content", label: "Website text", icon: Type },
@@ -19,6 +20,7 @@ const NAV = [
   { href: "/admin/reports", label: "Reports", icon: BarChart3 },
   { href: "/admin/customers", label: "Customers", icon: Users },
   { href: "/admin/feedback", label: "Feedback", icon: Star },
+  { href: "/admin/team", label: "Team", icon: UserCog },
 ];
 
 function Login({ onIn }: { onIn: () => void }) {
@@ -94,6 +96,7 @@ function SaveBadge() {
 
 type Me = {
   admin: boolean;
+  role?: "owner" | "staff" | null;
   database: "supabase" | "local" | "none";
   clerk?: boolean;
   signedIn?: boolean;
@@ -106,7 +109,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
   const [me, setMe] = useState<Me | null>(null);
   const newCount = useStore((s) => s.orders.filter((o) => o.status === "new").length);
   const busy = useStore((s) => s.settings.busy);
-  const update = useStore((s) => s.updateSettings);
+  const setBusy = useStore((s) => s.setBusy);
 
   const checkMe = useCallback(() => {
     fetch("/api/admin/me", { cache: "no-store" })
@@ -143,13 +146,16 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
     if (!me?.admin) return;
     const load = () => useStore.getState().loadOrders().catch(() => {});
     load();
-    useStore.getState().loadPromos().catch(() => {});
+    if (me.role !== "staff") useStore.getState().loadPromos().catch(() => {});
     const t = setInterval(load, 5000);
     return () => clearInterval(t);
-  }, [me?.admin]);
+  }, [me?.admin, me?.role]);
 
   if (!me) return <div className="min-h-screen bg-char" />;
   if (!me.admin) return me.clerk ? <ClerkLogin me={me} /> : <Login onIn={checkMe} />;
+  const isOwner = me.role !== "staff";
+  const nav = NAV.filter((n) => isOwner || ("staff" in n && n.staff));
+  const allowed = nav.some((n) => n.href === path);
 
   return (
     <div className="min-h-screen bg-[#f3efe8] lg:grid lg:grid-cols-[260px_1fr]">
@@ -158,7 +164,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
           <Logo light />
         </div>
         <nav aria-label="Dashboard" className="no-scrollbar flex gap-1 overflow-x-auto px-3 pb-3 lg:flex-col lg:overflow-visible">
-          {NAV.map(({ href, label, icon: Icon }) => (
+          {nav.map(({ href, label, icon: Icon }) => (
             <Link
               key={href}
               href={href}
@@ -178,7 +184,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
         <div className="mt-auto hidden space-y-2 p-4 lg:block">
           <label className="flex min-h-11 cursor-pointer items-center justify-between rounded-xl bg-white/5 px-3 text-sm font-semibold">
             Pause new orders
-            <input type="checkbox" checked={busy} onChange={(e) => update({ busy: e.target.checked })} className="h-5 w-5 accent-[var(--ember)]" />
+            <input type="checkbox" checked={busy} onChange={(e) => setBusy(e.target.checked)} className="h-5 w-5 accent-[var(--ember)]" />
           </label>
           <Link href="/" target="_blank" className="flex min-h-11 items-center gap-2 rounded-xl px-3 text-sm text-white/70 hover:text-white">
             <ExternalLink className="h-4 w-4" /> View website
@@ -208,7 +214,15 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
             No database is connected, so changes can’t be saved. Add the Supabase keys in Vercel (see README), then redeploy.
           </p>
         )}
-        {children}
+        {allowed ? (
+          children
+        ) : (
+          <div className="mx-auto mt-16 max-w-md rounded-3xl bg-white p-8 text-center">
+            <h1 className="font-display text-3xl font-semibold">Owner only</h1>
+            <p className="mt-2 text-muted">Your account can use Live orders and Counter order. Ask the owner if you need more.</p>
+            <Link href="/admin" className="btn btn-primary mt-6">Go to Live orders</Link>
+          </div>
+        )}
       </main>
       <SaveBadge />
     </div>
