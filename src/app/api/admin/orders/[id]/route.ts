@@ -1,6 +1,7 @@
 import { connection } from "next/server";
 import { isStaff, unauthorized } from "@/lib/server/auth";
-import { getOrder, setOrderPaid, setOrderStatus } from "@/lib/server/db";
+import { countReceiptPrint, getOrder, setOrderPaid, setOrderStatus } from "@/lib/server/db";
+import { withReceiptCode } from "@/lib/server/receipt";
 import type { OrderStatus } from "@/lib/types";
 
 const STATUSES: OrderStatus[] = ["new", "accepted", "preparing", "ready", "out", "completed", "rejected"];
@@ -12,15 +13,16 @@ export async function GET(_request: Request, ctx: RouteContext<"/api/admin/order
   const { id } = await ctx.params;
   const order = await getOrder(id);
   if (!order) return Response.json({ error: "Order not found." }, { status: 404 });
-  return Response.json({ order }, { headers: { "Cache-Control": "no-store" } });
+  return Response.json({ order: withReceiptCode(order) }, { headers: { "Cache-Control": "no-store" } });
 }
 
-/** Changes an order's status, or marks a counter order as paid. */
+/** Changes an order's status, marks a counter order as paid, or counts a receipt print. */
 export async function PATCH(request: Request, ctx: RouteContext<"/api/admin/orders/[id]">) {
   if (!(await isStaff())) return unauthorized();
   const { id } = await ctx.params;
-  const { status, paid } = await request.json().catch(() => ({}));
+  const { status, paid, printed } = await request.json().catch(() => ({}));
   try {
+    if (printed === "receipt") return Response.json({ ok: true, receiptPrints: await countReceiptPrint(id) });
     if (typeof paid === "boolean") {
       await setOrderPaid(id, paid);
       return Response.json({ ok: true });

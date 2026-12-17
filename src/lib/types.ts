@@ -92,6 +92,8 @@ export type Order = {
   dineIn?: boolean; // counter order eaten on site (sur place)
   table?: string; // table number, for sur place
   paid?: boolean; // counter: money taken (cash or card terminal)
+  receiptPrints?: number; // how many times the customer receipt was printed (2nd and later say DUPLICATA)
+  receiptCode?: string; // server-signed code printed on the receipt; sent to the dashboard only, never stored
   phoneKey?: string; // last 9 digits of the phone, to spot repeated orders
   ipKey?: string; // hashed network address, to spot repeated orders (never the address itself)
   slot: string; // "ASAP" or "18:30"
@@ -136,4 +138,7 @@ export type Settings = {
   address: string;
   phone: string;
   pizzaDeals: boolean; // offres du flyer: 1 achetée = 1 offerte à emporter, etc.
+  legalName?: string; // raison sociale, for receipts and the legal page
+  siret?: string;
+  vatNumber?: string; // TVA intracommunautaire
 };

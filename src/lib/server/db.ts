@@ -163,6 +163,15 @@ export async function getOrder(id: string): Promise<Order | null> {
   return (await readFile()).orders?.find((o) => o.id === id) ?? null;
 }
 
+export async function getOrderByNumber(number: number): Promise<Order | null> {
+  if (!Number.isInteger(number) || number < 1) return null;
+  if (usingSupabase) {
+    const rows: OrderRow[] = await sb(`/rest/v1/orders?number=eq.${number}&select=*`);
+    return rows[0] ? fromRow(rows[0]) : null;
+  }
+  return (await readFile()).orders?.find((o) => o.number === number) ?? null;
+}
+
 export async function listOrders(limit = 300): Promise<Order[]> {
   if (usingSupabase) {
     const rows: OrderRow[] = await sb(`/rest/v1/orders?select=*&order=created_at.desc&limit=${limit}`);
@@ -244,6 +253,22 @@ export async function setOrderStatus(id: string, status: OrderStatus) {
   const db = await readFile();
   db.orders = (db.orders ?? []).map((o) => (o.id === id ? { ...o, status } : o));
   await writeFile(db);
+}
+
+/** Counts one more print of the customer receipt and returns the new count. */
+export async function countReceiptPrint(id: string): Promise<number> {
+  if (usingSupabase) {
+    const rows: OrderRow[] = await sb(`/rest/v1/orders?id=eq.${encodeURIComponent(id)}&select=*`);
+    if (!rows[0]) return 0;
+    const n = (rows[0].data.receiptPrints ?? 0) + 1;
+    await sb(`/rest/v1/orders?id=eq.${encodeURIComponent(id)}`, { method: "PATCH", body: JSON.stringify({ data: { ...rows[0].data, receiptPrints: n } }) });
+    return n;
+  }
+  const db = await readFile();
+  let n = 0;
+  db.orders = (db.orders ?? []).map((o) => (o.id === id ? { ...o, receiptPrints: (n = (o.receiptPrints ?? 0) + 1) } : o));
+  await writeFile(db);
+  return n;
 }
 
 /** Marks a counter order as paid (or not). */

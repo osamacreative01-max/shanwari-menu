@@ -10,6 +10,9 @@ const FIELDS: { key: keyof Settings; label: string; long?: boolean }[] = [
   { key: "address", label: "Address (shown in the footer and for collection)" },
   { key: "phone", label: "Phone number" },
   { key: "email", label: "Contact email" },
+  { key: "legalName", label: "Company legal name (raison sociale), printed on receipts" },
+  { key: "siret", label: "SIRET number, printed on receipts" },
+  { key: "vatNumber", label: "VAT number (TVA intracommunautaire), printed on receipts" },
   { key: "banner", label: "Top banner (leave empty to hide)" },
   { key: "heroTitle", label: "Home page headline", long: true },
   { key: "heroText", label: "Home page intro", long: true },
@@ -27,9 +30,9 @@ export default function ContentAdmin() {
           <div key={f.key}>
             <label className="label" htmlFor={f.key}>{f.label}</label>
             {f.long ? (
-              <textarea id={f.key} rows={3} className="field" value={s[f.key] as string} onChange={(e) => update({ [f.key]: e.target.value })} />
+              <textarea id={f.key} rows={3} className="field" value={(s[f.key] as string | undefined) ?? ""} onChange={(e) => update({ [f.key]: e.target.value })} />
             ) : (
-              <input id={f.key} className="field" value={s[f.key] as string} onChange={(e) => update({ [f.key]: e.target.value })} />
+              <input id={f.key} className="field" value={(s[f.key] as string | undefined) ?? ""} onChange={(e) => update({ [f.key]: e.target.value })} />
             )}
           </div>
         ))}

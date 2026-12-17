@@ -1,6 +1,7 @@
 import { isStaff, unauthorized } from "@/lib/server/auth";
 import { createOrder, getSiteData } from "@/lib/server/db";
 import { priceOrder, type OrderRequest } from "@/lib/server/pricing";
+import { withReceiptCode } from "@/lib/server/receipt";
 
 /**
  * Staff take an order for a customer standing in the shop (sur place or à emporter).
@@ -31,7 +32,7 @@ export async function POST(request: Request) {
     const { order, error } = priceOrder(req, site, { counter: true });
     if (error || !order) return Response.json({ error }, { status: 422 });
     const saved = await createOrder({ ...order, source: "counter", dineIn, table: table || undefined, paid: !!body.paid }, "accepted");
-    return Response.json({ order: saved });
+    return Response.json({ order: withReceiptCode(saved) });
   } catch (e) {
     return Response.json({ error: (e as Error).message }, { status: 500 });
   }

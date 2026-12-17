@@ -13,7 +13,7 @@ export default function LegalPage() {
 
       <h2 id="mentions" className="font-display mt-12 text-3xl font-semibold">Mentions légales</h2>
       <p className="mt-3">
-        {s.name}, {s.address}. Téléphone : {s.phone}. Raison sociale, forme juridique, numéro SIRET et numéro de TVA intracommunautaire : à compléter.
+        {s.name}, {s.address}. Téléphone : {s.phone}. Raison sociale : {s.legalName || "à compléter"}. SIRET : {s.siret || "à compléter"}. TVA intracommunautaire : {s.vatNumber || "à compléter"}.
         Hébergement du site : Vercel Inc., 440 N Barranca Ave #4133, Covina, CA 91723, États-Unis.
       </p>
 
