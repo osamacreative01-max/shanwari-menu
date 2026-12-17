@@ -28,7 +28,7 @@ function useTrackedOrder(id?: string) {
   return id ? order : null;
 }
 
-const FLOW: Record<"delivery" | "collection", { s: OrderStatus; label: string }[]> = {
+const FLOW: Record<"delivery" | "collection" | "table", { s: OrderStatus; label: string }[]> = {
   delivery: [
     { s: "new", label: "Commande envoyée" },
     { s: "accepted", label: "Acceptée" },
@@ -42,6 +42,13 @@ const FLOW: Record<"delivery" | "collection", { s: OrderStatus; label: string }[
     { s: "preparing", label: "En préparation" },
     { s: "ready", label: "Prête à retirer" },
     { s: "completed", label: "Retirée" },
+  ],
+  table: [
+    { s: "new", label: "Commande envoyée" },
+    { s: "accepted", label: "Acceptée" },
+    { s: "preparing", label: "En préparation" },
+    { s: "ready", label: "Prête, on vous l’apporte" },
+    { s: "completed", label: "Servie" },
   ],
 };
 
@@ -136,13 +143,13 @@ export default function OrderPage() {
       </section>
     );
 
-  const steps = FLOW[order.type];
+  const steps = FLOW[order.dineIn ? "table" : order.type];
   const idx = steps.findIndex((x) => x.s === order.status);
   const eta = new Date(order.createdAt + (order.type === "delivery" ? settings.deliveryMinutes : settings.prepMinutes) * 60000);
 
   return (
     <section className="wrap max-w-3xl py-16">
-      <p className="font-semibold text-ember">Commande n° {order.number}</p>
+      <p className="font-semibold text-ember">Commande n° {order.number}{order.dineIn && order.table ? ` · Table ${order.table}` : ""}</p>
       <h1 className="font-display mt-2 text-[clamp(2.4rem,5vw,3.8rem)] font-semibold leading-tight">
         {order.status === "rejected"
           ? "Désolé, nous n’avons pas pu accepter cette commande"
@@ -188,7 +195,7 @@ export default function OrderPage() {
         </dl>
       </div>
       {order.status === "completed" && <Feedback order={order} />}
-      <p className="mt-6 text-sm text-muted">Cette page se met à jour toute seule. Paiement à la livraison ou au retrait, en espèces ou par carte.</p>
+      <p className="mt-6 text-sm text-muted">Cette page se met à jour toute seule. {order.dineIn ? "Paiement au comptoir en fin de repas" : order.type === "delivery" ? "Paiement à la livraison" : "Paiement au retrait"}, en espèces ou par carte.</p>
     </section>
   );
 }

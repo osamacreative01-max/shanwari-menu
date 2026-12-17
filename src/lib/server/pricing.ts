@@ -13,7 +13,8 @@ export type OrderRequest = {
   marketingOptIn: boolean;
   allergyNote?: string;
   customer: { name: string; phone: string; email: string; address?: string; postcode?: string };
-  dineIn?: boolean; // counter only: eaten on site
+  dineIn?: boolean; // eaten on site: counter orders, or a QR code on a table
+  table?: string; // table number from the QR code
 };
 
 /**
@@ -33,8 +34,11 @@ export function priceOrder(req: OrderRequest, site: SiteData, opts: { counter?: 
   else if (req.payment === "card" && !process.env.STRIPE_SECRET_KEY) return { error: "Le paiement en ligne n’est pas encore disponible. Payez à la livraison ou au retrait." };
   else if (req.payment === "cash" && !s.acceptCash) return { error: "Le paiement en espèces n’est pas disponible." };
   if (!Array.isArray(req.lines) || req.lines.length === 0) return { error: "Votre panier est vide." };
+  // A table order comes from a QR code in the shop: the phone is optional there.
+  const table = req.dineIn ? String(req.table ?? "").trim().slice(0, 10) : "";
+  if (!counter && req.dineIn && !/^[A-Za-z0-9-]{1,10}$/.test(table)) return { error: "Table inconnue. Scannez à nouveau le QR code de votre table." };
   const phone = String(req.customer?.phone ?? "").trim();
-  if ((!counter || phone) && !isPhone(phone)) return { error: "Indiquez un numéro de téléphone valide." };
+  if ((!(counter || req.dineIn) || phone) && !isPhone(phone)) return { error: "Indiquez un numéro de téléphone valide." };
 
   const lines: CartLine[] = [];
   for (const l of req.lines) {
@@ -57,7 +61,7 @@ export function priceOrder(req: OrderRequest, site: SiteData, opts: { counter?: 
   }
 
   const subtotal = lines.reduce((t, l) => t + l.unitPrice * l.qty, 0);
-  const deal = pizzaDeal(lines, req.type, s.pizzaDeals && !(counter && req.dineIn)).discount;
+  const deal = pizzaDeal(lines, req.type, s.pizzaDeals && !req.dineIn).discount; // flyer deals are for take-away and delivery
   const afterDeal = subtotal - deal;
   const promo = promos.find((p) => p.active && p.code === req.promo?.trim().toUpperCase());
   const discount = deal + (promo && afterDeal >= promo.minOrder ? Math.round((afterDeal * promo.percent) / 100) : 0);
@@ -98,6 +102,9 @@ export function priceOrder(req: OrderRequest, site: SiteData, opts: { counter?: 
         postcode,
       },
       allergyNote: req.allergyNote?.slice(0, 300) || undefined,
+      dineIn: req.dineIn && req.type === "collection" ? true : undefined,
+      table: table || undefined,
+      source: counter ? "counter" : req.dineIn ? "table" : "online",
       slot: String(req.slot ?? "ASAP").slice(0, 10),
       payment: req.payment === "cash" ? "cash" : "card",
       marketingOptIn: !!req.marketingOptIn,

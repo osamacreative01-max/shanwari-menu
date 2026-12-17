@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { SignIn, SignOutButton } from "@clerk/nextjs";
-import { ClipboardList, UtensilsCrossed, Settings, Type, Tag, BarChart3, ExternalLink, LogOut, Users, Star, ShoppingBasket, UserCog } from "lucide-react";
+import { ClipboardList, UtensilsCrossed, Settings, Type, Tag, BarChart3, ExternalLink, LogOut, Users, Star, ShoppingBasket, UserCog, QrCode } from "lucide-react";
 import { Logo } from "@/components/site/Header";
 import { useStore } from "@/lib/store";
 import { cx } from "@/lib/utils";
@@ -20,6 +20,7 @@ const NAV = [
   { href: "/admin/reports", label: "Reports", icon: BarChart3 },
   { href: "/admin/customers", label: "Customers", icon: Users },
   { href: "/admin/feedback", label: "Feedback", icon: Star },
+  { href: "/admin/tables", label: "Table QR codes", icon: QrCode },
   { href: "/admin/team", label: "Team", icon: UserCog },
 ];
 

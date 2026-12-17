@@ -36,6 +36,9 @@ type State = {
   loadSite: () => Promise<void>;
   setCartOpen: (v: boolean) => void;
   setOrderType: (t: OrderType) => void;
+  /** Table number from a QR code in the shop (sur place), or null. Kept for the browser tab only. */
+  table: string | null;
+  setTable: (t: string | null) => void;
   addToCart: (line: Omit<CartLine, "key">) => void;
   setQty: (key: string, qty: number) => void;
   clearCart: () => void;
@@ -109,6 +112,8 @@ export const useStore = create<State>()(
 
         setCartOpen: (v) => set({ cartOpen: v }),
         setOrderType: (t) => set({ orderType: t }),
+        table: null,
+        setTable: (t) => set(t ? { table: t, orderType: "collection" } : { table: null }),
         addToCart: (line) => {
           const key = line.itemId + "|" + line.choices.map((c) => c.label).join(",") + "|" + (line.note ?? "");
           const cart = get().cart;

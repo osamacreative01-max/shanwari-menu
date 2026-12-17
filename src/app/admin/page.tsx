@@ -12,8 +12,8 @@ const AUTO_PRINT_KEY = "eo:auto-print";
 const NEXT: Partial<Record<OrderStatus, { to: (o: Order) => OrderStatus; label: (o: Order) => string }>> = {
   new: { to: () => "accepted", label: () => "Accept" },
   accepted: { to: () => "preparing", label: () => "Start cooking" },
-  preparing: { to: (o) => (o.type === "delivery" ? "out" : "ready"), label: (o) => (o.type === "delivery" ? "Hand to rider" : "Ready to collect") },
-  ready: { to: () => "completed", label: () => "Collected" },
+  preparing: { to: (o) => (o.type === "delivery" ? "out" : "ready"), label: (o) => (o.type === "delivery" ? "Hand to rider" : o.dineIn ? "Ready to serve" : "Ready to collect") },
+  ready: { to: () => "completed", label: (o) => (o.dineIn ? "Served" : "Collected") },
   out: { to: () => "completed", label: () => "Delivered" },
 };
 
@@ -41,6 +41,7 @@ function beep() {
 
 function payLabel(o: Order) {
   if (o.source === "counter") return o.paid ? `Paid · ${o.payment === "card" ? "card" : "cash"}` : `Unpaid · ${o.payment === "card" ? "card" : "cash"}`;
+  if (o.source === "table") return "Pay at counter";
   return o.payment === "card" ? "Paid by card" : "Cash due";
 }
 
@@ -55,7 +56,7 @@ function Ticket({ o, now, autoPrint }: { o: Order; now: number; autoPrint: boole
       <header className="flex items-start justify-between gap-2">
         <div>
           <p className="font-display text-2xl font-semibold">#{o.number}</p>
-          <p className="text-xs text-muted">{mins < 1 ? "Just now" : `${mins} min ago`} · {o.slot === "ASAP" ? "ASAP" : `for ${o.slot}`}{o.source === "counter" ? " · counter" : ""}</p>
+          <p className="text-xs text-muted">{mins < 1 ? "Just now" : `${mins} min ago`} · {o.slot === "ASAP" ? "ASAP" : `for ${o.slot}`}{o.source === "counter" ? " · counter" : o.source === "table" ? " · QR table" : ""}</p>
         </div>
         <span className={cx("flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-bold", o.type === "delivery" ? "bg-ember/10 text-ember-dark" : "bg-leaf/15 text-leaf")}>
           {o.type === "delivery" ? <Bike className="h-3.5 w-3.5" /> : o.dineIn ? <Utensils className="h-3.5 w-3.5" /> : <Store className="h-3.5 w-3.5" />}

@@ -29,7 +29,7 @@ export default function Checkout() {
   const hydrated = useHydrated();
   const router = useRouter();
   const st = useStore();
-  const { cart, settings: s, orderType } = st;
+  const { cart, settings: s, orderType, table } = st;
 
   const [f, setF] = useState({ name: "", phone: "", email: "", address: "", postcode: "", allergy: "" });
   const [slot, setSlot] = useState("ASAP");
@@ -49,7 +49,7 @@ export default function Checkout() {
 
   const subtotal = cartSubtotal(cart);
   const zone = orderType === "delivery" ? zoneFor(f.postcode, s.zones) : null;
-  const deal = pizzaDeal(cart, orderType, s.pizzaDeals);
+  const deal = pizzaDeal(cart, orderType, s.pizzaDeals && !table);
   const afterDeal = subtotal - deal.discount;
   const promoOff = promoObj && afterDeal >= promoObj.minOrder ? Math.round((afterDeal * promoObj.percent) / 100) : 0;
   const discount = deal.discount + promoOff;
@@ -91,7 +91,7 @@ export default function Checkout() {
     e.preventDefault();
     const err: Record<string, string> = {};
     if (f.name.trim().length < 2) err.name = "Indiquez votre nom.";
-    if (!isPhone(f.phone)) err.phone = "Indiquez un numéro de téléphone valide (France ou autre pays, ex. 06 12 34 56 78 ou +44 7700 900123).";
+    if ((!table || f.phone.trim()) && !isPhone(f.phone)) err.phone = "Indiquez un numéro de téléphone valide (France ou autre pays, ex. 06 12 34 56 78 ou +44 7700 900123).";
     if (f.email.trim() && !/^\S+@\S+\.\S+$/.test(f.email)) err.email = "Cette adresse e-mail n’est pas valide.";
     if (orderType === "delivery") {
       if (!parsePostcode(f.postcode)) err.postcode = "Indiquez un code postal à 5 chiffres.";
@@ -115,7 +115,9 @@ export default function Checkout() {
         lines: cart,
         promo: discount ? promoObj?.code : undefined,
         tipPercent: 0,
-        slot,
+        slot: table ? "ASAP" : slot,
+        dineIn: table ? true : undefined,
+        table: table ?? undefined,
         payment: "cash",
         marketingOptIn: marketing,
         allergyNote: f.allergy.trim() || undefined,
@@ -162,9 +164,11 @@ export default function Checkout() {
       <form onSubmit={submit} noValidate className="mt-10 grid gap-10 lg:grid-cols-[1fr_400px]">
         <div className="space-y-10">
           <fieldset>
-            <legend className="font-display mb-4 text-2xl font-semibold">1. Livraison ou à emporter</legend>
+            <legend className="font-display mb-4 text-2xl font-semibold">{table ? `1. Sur place · Table ${table}` : "1. Livraison ou à emporter"}</legend>
             <div className="max-w-md"><OrderTypeToggle /></div>
-            {orderType === "delivery" ? (
+            {table ? (
+              <p className="mt-4 text-muted">Votre commande part en cuisine et vous est servie à la table {table}.</p>
+            ) : orderType === "delivery" ? (
               <div className="mt-5 grid gap-4 sm:grid-cols-[1fr_200px]">
                 {field("address", "Adresse (numéro et rue)", { autoComplete: "street-address" })}
                 {field("postcode", "Code postal", { autoComplete: "postal-code", inputMode: "numeric", maxLength: 5 })}
@@ -177,7 +181,7 @@ export default function Checkout() {
             ) : (
               <p className="mt-4 text-muted">À retirer au restaurant, {s.address || s.area}.</p>
             )}
-            <div className="mt-5 max-w-xs">
+            <div className={cx("mt-5 max-w-xs", table && "hidden")}>
               <label htmlFor="slot" className="label">Quand ?</label>
               <select id="slot" className="field" value={slot} onChange={(e) => setSlot(e.target.value)}>
                 <option value="ASAP">Dès que possible</option>
@@ -190,7 +194,7 @@ export default function Checkout() {
             <legend className="font-display mb-4 text-2xl font-semibold">2. Vos coordonnées</legend>
             <div className="grid gap-4 sm:grid-cols-2">
               {field("name", "Nom et prénom", { autoComplete: "name" })}
-              {field("phone", "Téléphone", { autoComplete: "tel", inputMode: "tel", placeholder: "06 12 34 56 78 ou +33 6 12 34 56 78" })}
+              {field("phone", table ? "Téléphone (facultatif)" : "Téléphone", { autoComplete: "tel", inputMode: "tel", placeholder: "06 12 34 56 78 ou +33 6 12 34 56 78" })}
               <div className="sm:col-span-2">{field("email", "E-mail (facultatif)", { type: "email", autoComplete: "email" })}</div>
             </div>
             <div className="mt-4">
@@ -204,8 +208,8 @@ export default function Checkout() {
             <div className="flex items-start gap-3 rounded-xl border-[1.5px] border-ember bg-ember/5 p-4">
               <Banknote className="mt-0.5 h-5 w-5 shrink-0 text-ember" />
               <div>
-                <p className="font-bold">{orderType === "delivery" ? "Paiement à la livraison" : "Paiement au retrait"}</p>
-                <p className="text-sm text-muted">En espèces ou par carte bancaire, directement au livreur ou au comptoir.</p>
+                <p className="font-bold">{table ? "Paiement au comptoir" : orderType === "delivery" ? "Paiement à la livraison" : "Paiement au retrait"}</p>
+                <p className="text-sm text-muted">{table ? "En espèces ou par carte bancaire, en fin de repas." : "En espèces ou par carte bancaire, directement au livreur ou au comptoir."}</p>
               </div>
             </div>
             <div className="mt-6 space-y-3">

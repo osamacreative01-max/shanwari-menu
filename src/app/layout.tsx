@@ -18,7 +18,8 @@ export const metadata: Metadata = {
   title: "Watan Grill · Pizzas, burgers, tacos et sandwichs à Amiens",
   description:
     "Commandez vos pizzas, burgers, tacos et sandwichs chez Watan Grill, 41 rue Frédéric Petit à Amiens. Livraison gratuite à Amiens, 7 jours sur 7, ou à emporter.",
-  icons: { icon: "/brand/watan-grill-logo.svg" },
+  icons: { icon: "/brand/watan-grill-logo.svg", apple: "/icons/apple-touch-icon.png" },
+  appleWebApp: { capable: true, title: "Watan Grill", statusBarStyle: "default" },
   openGraph: {
     title: "Watan Grill · Commande en ligne",
     description: "Pizzas, burgers, tacos et sandwichs. Livraison gratuite à Amiens, 7j/7.",

@@ -17,8 +17,10 @@ export async function GET() {
         createdAt: o.createdAt,
         status: o.status,
         type: o.type,
+        dineIn: o.dineIn || undefined,
+        table: o.table,
         total: o.total,
-        lines: o.lines.map((l) => ({ name: l.name, qty: l.qty })),
+        lines: o.lines.map((l) => ({ itemId: l.itemId, name: l.name, qty: l.qty, choices: l.choices, note: l.note })),
         feedback: o.feedback ? { rating: o.feedback.rating } : undefined,
       })),
     });

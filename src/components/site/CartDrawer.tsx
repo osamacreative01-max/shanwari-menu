@@ -5,11 +5,77 @@ import { useEffect } from "react";
 import { X, Minus, Plus, ShoppingBag } from "lucide-react";
 import { useHydrated, useStore } from "@/lib/store";
 import { cartSubtotal, money, pizzaDeal } from "@/lib/utils";
+import { useDialog } from "./ItemDialog";
+import Photo from "./Photo";
+import type { MenuItem } from "@/lib/types";
+
+/**
+ * "Une boisson ? Un dessert ?": up to four drinks or desserts the cart doesn't
+ * have yet. Dishes without options go straight in; others open their card.
+ */
+function Upsell() {
+  const cart = useStore((s) => s.cart);
+  const menu = useStore((s) => s.menu);
+  const categories = useStore((s) => s.categories);
+  const addToCart = useStore((s) => s.addToCart);
+  const openDish = useDialog((s) => s.open);
+  const setOpen = useStore((s) => s.setCartOpen);
+
+  const groups = categories.filter((c) => /boisson|dessert|drink/i.test(c.name)).map((c) => c.id);
+  const missingGroups = groups.filter((g) => !cart.some((l) => l.group === g));
+  const picks = missingGroups
+    .flatMap((g) =>
+      menu
+        .filter((m) => m.categoryId === g && m.available && !m.ageRestricted)
+        .sort((a, b) => Number(b.featured) - Number(a.featured) || Number(!!b.image) - Number(!!a.image))
+        .slice(0, 2),
+    )
+    .slice(0, 4);
+  if (!cart.length || !picks.length) return null;
+
+  const add = (m: MenuItem) => {
+    if (m.options.length) {
+      setOpen(false);
+      openDish(m.id);
+      return;
+    }
+    addToCart({ itemId: m.id, name: m.name, unitPrice: m.price, qty: 1, vatRate: m.vatRate, group: m.categoryId, choices: [] });
+  };
+
+  return (
+    <section aria-label="Suggestions" className="border-t border-line px-5 py-4">
+      <h3 className="text-sm font-bold">Une boisson ou un dessert avec ça ?</h3>
+      <ul className="no-scrollbar -mx-5 mt-3 flex gap-3 overflow-x-auto px-5">
+        {picks.map((m) => (
+          <li key={m.id} className="w-32 shrink-0 overflow-hidden rounded-2xl bg-white shadow-sm">
+            <div className="relative h-20">
+              <Photo src={m.image} alt={m.name} sizes="128px" />
+            </div>
+            <div className="p-2">
+              <p className="line-clamp-2 text-xs font-bold leading-tight">{m.name}</p>
+              <button onClick={() => add(m)} className="mt-1.5 flex w-full items-center justify-between rounded-full bg-ink/5 px-2.5 py-1 text-xs font-bold hover:bg-ember hover:text-white" aria-label={`Ajouter ${m.name}, ${money(m.price)}`}>
+                {money(m.price)} <Plus className="h-3.5 w-3.5" />
+              </button>
+            </div>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
 
 export function OrderTypeToggle() {
   const type = useStore((s) => s.orderType);
   const set = useStore((s) => s.setOrderType);
   const s = useStore((st) => st.settings);
+  const table = useStore((st) => st.table);
+  if (table)
+    return (
+      <p className="rounded-2xl bg-leaf/10 px-4 py-3 text-sm font-bold text-leaf">
+        Sur place · Table {table}
+        <span className="block text-xs font-semibold text-muted">Servi à votre table. Paiement au comptoir.</span>
+      </p>
+    );
   return (
     <div className="grid grid-cols-2 rounded-full bg-ink/5 p-1" role="radiogroup" aria-label="Mode de commande">
       {(["delivery", "collection"] as const).map((t) => {
@@ -41,7 +107,7 @@ export default function CartDrawer() {
   const cart = useStore((s) => s.cart);
   const setQty = useStore((s) => s.setQty);
   const type = useStore((s) => s.orderType);
-  const dealsOn = useStore((s) => s.settings.pizzaDeals);
+  const dealsOn = useStore((s) => s.settings.pizzaDeals && !s.table);
   const subtotal = cartSubtotal(cart);
   const deal = pizzaDeal(cart, type, dealsOn);
 
@@ -104,6 +170,7 @@ export default function CartDrawer() {
                 </li>
               ))}
             </ul>
+            <Upsell />
             <div className="border-t border-line p-5">
               <div className="flex justify-between text-lg font-bold">
                 <span>Sous-total</span>
@@ -115,7 +182,7 @@ export default function CartDrawer() {
                   <span className="tabular-nums">−{money(deal.discount)}</span>
                 </div>
               )}
-              <p className="mt-1 text-xs text-muted">{type === "delivery" ? "Prix TTC. Livraison calculée selon votre code postal." : "Prix TTC. À retirer au restaurant."}</p>
+              <p className="mt-1 text-xs text-muted">{type === "delivery" ? "Prix TTC. Livraison calculée selon votre code postal." : dealsOn ? "Prix TTC. À retirer au restaurant." : "Prix TTC."}</p>
               <Link href="/checkout" onClick={() => setOpen(false)} className="btn btn-primary mt-4 w-full">
                 Commander
               </Link>
