@@ -25,7 +25,7 @@ export async function POST(request: Request) {
   try {
     body = await request.json();
   } catch {
-    return Response.json({ error: "Bad request." }, { status: 400 });
+    return Response.json({ error: "Commande illisible. Rechargez la page et réessayez." }, { status: 400 });
   }
   try {
     const site = await getSiteData();

@@ -1,13 +1,17 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { AlertTriangle, Bike, Store, Phone, Printer, Utensils } from "lucide-react";
+import { AlertTriangle, Bike, Store, MapPin, Phone, Printer, Utensils } from "lucide-react";
 import { useStore } from "@/lib/store";
 import { cx, money } from "@/lib/utils";
 import type { Order, OrderStatus } from "@/lib/types";
 import { printSlip } from "@/lib/print";
 
 const AUTO_PRINT_KEY = "eo:auto-print";
+
+/** "Just now", "12 min ago", "3 h ago", "2 days ago". */
+const ago = (mins: number) =>
+  mins < 1 ? "Just now" : mins < 60 ? `${mins} min ago` : mins < 1440 ? `${Math.floor(mins / 60)} h ${mins % 60 ? `${mins % 60} min ` : ""}ago` : `${Math.floor(mins / 1440)} day${mins >= 2880 ? "s" : ""} ago`;
 
 const NEXT: Partial<Record<OrderStatus, { to: (o: Order) => OrderStatus; label: (o: Order) => string }>> = {
   new: { to: () => "accepted", label: () => "Accept" },
@@ -56,7 +60,7 @@ function Ticket({ o, now, autoPrint }: { o: Order; now: number; autoPrint: boole
       <header className="flex items-start justify-between gap-2">
         <div>
           <p className="font-display text-2xl font-semibold">#{o.number}</p>
-          <p className="text-xs text-muted">{mins < 1 ? "Just now" : `${mins} min ago`} · {o.slot === "ASAP" ? "ASAP" : `for ${o.slot}`}{o.source === "counter" ? " · counter" : o.source === "table" ? " · QR table" : ""}</p>
+          <p className="text-xs text-muted">{ago(mins)} · {o.slot === "ASAP" ? "ASAP" : `for ${o.slot}`}{o.source === "counter" ? " · counter" : o.source === "table" ? " · QR table" : ""}</p>
         </div>
         <span className={cx("flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-bold", o.type === "delivery" ? "bg-ember/10 text-ember-dark" : "bg-leaf/15 text-leaf")}>
           {o.type === "delivery" ? <Bike className="h-3.5 w-3.5" /> : o.dineIn ? <Utensils className="h-3.5 w-3.5" /> : <Store className="h-3.5 w-3.5" />}
@@ -79,11 +83,24 @@ function Ticket({ o, now, autoPrint }: { o: Order; now: number; autoPrint: boole
       )}
       <div className="mt-3 space-y-0.5 border-t border-line pt-3 text-xs text-muted">
         <p className="font-semibold text-ink">{o.customer.name}</p>
-        {o.customer.phone && <p className="flex items-center gap-1"><Phone className="h-3 w-3" /> {o.customer.phone}</p>}
-        {o.customer.address && <p>{o.customer.address}, {o.customer.postcode}</p>}
+        {o.customer.phone && (
+          <a href={`tel:${o.customer.phone.replace(/[^\d+]/g, "")}`} className="flex w-fit items-center gap-1 font-semibold text-ink underline-offset-2 hover:underline">
+            <Phone className="h-3 w-3" /> {o.customer.phone}
+          </a>
+        )}
+        {o.customer.address && (
+          <a
+            href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${o.customer.address}, ${o.customer.postcode ?? ""}, France`)}`}
+            target="_blank"
+            rel="noreferrer"
+            className="flex w-fit items-center gap-1 underline-offset-2 hover:underline"
+          >
+            <MapPin className="h-3 w-3" /> {o.customer.address}, {o.customer.postcode} · Map
+          </a>
+        )}
         <p className={cx(o.source === "counter" && !o.paid && "font-bold text-ember-dark")}>{money(o.total)} · {payLabel(o)}</p>
       </div>
-      <div className="mt-4 flex gap-2">
+      <div className="mt-4 flex flex-wrap gap-2">
         {n && (
           <button
             onClick={() => {
@@ -134,6 +151,7 @@ export default function LiveOrders() {
     return () => clearInterval(t);
   }, []);
 
+  const settings = useStore((s) => s.settings);
   const done = orders.filter((o) => o.status === "completed" || o.status === "rejected").slice(0, 8);
 
   return (
@@ -160,7 +178,7 @@ export default function LiveOrders() {
         </div>
       )}
 
-      <div className="mt-8 grid gap-5 xl:grid-cols-3">
+      <div className="mt-8 grid gap-4 lg:grid-cols-3 xl:gap-5">
         {COLUMNS.map((c) => {
           const list = orders.filter((o) => c.statuses.includes(o.status));
           return (
@@ -181,9 +199,14 @@ export default function LiveOrders() {
           <h2 className="font-bold">Recently finished</h2>
           <ul className="mt-3 divide-y divide-line rounded-2xl bg-white text-sm">
             {done.map((o) => (
-              <li key={o.id} className="flex justify-between p-3">
-                <span>#{o.number} · {o.customer.name}</span>
+              <li key={o.id} className="flex items-center justify-between gap-3 p-3">
+                <span className="min-w-0 flex-1 truncate">#{o.number} · {o.customer.name}</span>
                 <span className={o.status === "rejected" ? "text-ember-dark" : "text-muted"}>{o.status === "rejected" ? "Rejected" : money(o.total)}</span>
+                {o.status !== "rejected" && (
+                  <button onClick={() => printSlip(o, "receipt", settings)} className="flex items-center gap-1 rounded-full border border-line px-3 py-1.5 text-xs font-bold hover:bg-ink/5" aria-label={`Print ticket for order ${o.number}`}>
+                    <Printer className="h-3.5 w-3.5" /> Ticket
+                  </button>
+                )}
               </li>
             ))}
           </ul>

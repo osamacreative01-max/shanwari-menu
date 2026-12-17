@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Plus, Pencil, Trash2, X } from "lucide-react";
+import { Plus, Pencil, Search, Trash2, X } from "lucide-react";
 import { uploadPhoto, useStore } from "@/lib/store";
 import { cx, money } from "@/lib/utils";
 import { ALLERGENS, DIETARY, type MenuItem, type OptionGroup } from "@/lib/types";
@@ -201,7 +201,14 @@ export default function MenuAdmin() {
   const { categories, menu, toggleAvailable, deleteItem, upsertCategory, deleteCategory } = useStore();
   const [editing, setEditing] = useState<MenuItem | null>(null);
   const [newCat, setNewCat] = useState("");
+  const [q, setQ] = useState("");
+  const [soldOutOnly, setSoldOutOnly] = useState(false);
   const cats = [...categories].sort((a, b) => a.sort - b.sort);
+  const norm = (t: string) => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+  const words = norm(q).split(/\s+/).filter(Boolean);
+  const filtering = words.length > 0 || soldOutOnly;
+  const shown = (m: MenuItem) => (!soldOutOnly || !m.available) && words.every((w) => norm(`${m.name} ${m.description}`).includes(w));
+  const soldOut = menu.filter((m) => !m.available).length;
 
   return (
     <>
@@ -213,14 +220,32 @@ export default function MenuAdmin() {
         <button onClick={() => setEditing(blank(cats[0]?.id ?? ""))} className="btn btn-primary"><Plus className="h-4 w-4" /> Add a dish</button>
       </div>
 
+      <div className="mt-6 flex flex-wrap items-center gap-3">
+        <label className="relative flex min-w-64 flex-1 items-center sm:max-w-sm">
+          <span className="sr-only">Find a dish</span>
+          <Search className="pointer-events-none absolute left-3.5 h-4 w-4 text-muted" />
+          <input type="search" className="field !pl-10" placeholder="Find a dish, e.g. kebab" value={q} onChange={(e) => setQ(e.target.value)} />
+        </label>
+        <button
+          onClick={() => setSoldOutOnly((v) => !v)}
+          aria-pressed={soldOutOnly}
+          className={cx("min-h-11 rounded-full border px-4 text-sm font-semibold", soldOutOnly ? "border-ember bg-ember text-white" : "border-line bg-white")}
+        >
+          Sold out ({soldOut})
+        </button>
+      </div>
+      {filtering && !menu.some(shown) && <p className="mt-8 text-muted">No dish matches. Clear the search to see the whole menu.</p>}
+
       {cats.map((c) => {
-        const items = menu.filter((m) => m.categoryId === c.id);
+        const all = menu.filter((m) => m.categoryId === c.id);
+        const items = all.filter(shown);
+        if (filtering && items.length === 0) return null;
         return (
           <section key={c.id} className="mt-8">
             <div className="mb-3 flex items-center gap-3">
               <h2 className="text-lg font-bold">{c.name}</h2>
-              <span className="text-sm text-muted">{items.length} dishes</span>
-              {items.length === 0 && (
+              <span className="text-sm text-muted">{filtering ? `${items.length} of ${all.length}` : all.length} dishes</span>
+              {all.length === 0 && (
                 <button onClick={() => deleteCategory(c.id)} className="ml-auto text-sm font-semibold text-ember-dark">Remove category</button>
               )}
             </div>

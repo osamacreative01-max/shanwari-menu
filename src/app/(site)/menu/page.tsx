@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { Search, X } from "lucide-react";
 import { useStore } from "@/lib/store";
 import DishCard from "@/components/site/DishCard";
 import { OrderTypeToggle } from "@/components/site/CartDrawer";
@@ -15,13 +16,22 @@ export default function MenuPage() {
   const [diet, setDiet] = useState<Dietary[]>([]);
   const [avoid, setAvoid] = useState<Allergen[]>([]);
   const [showAvoid, setShowAvoid] = useState(false);
+  const [query, setQuery] = useState("");
+
+  // "kebab", "Kébab" and "kebab poulet" all match: accents and case don't count, every word must appear.
+  const norm = (t: string) => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+  const words = norm(query).split(/\s+/).filter(Boolean);
 
   const visible = useMemo(
     () =>
       menu.filter(
-        (m) => diet.every((d) => m.dietary.includes(d)) && avoid.every((a) => !m.allergens.includes(a)),
+        (m) =>
+          diet.every((d) => m.dietary.includes(d)) &&
+          avoid.every((a) => !m.allergens.includes(a)) &&
+          words.every((w) => norm(`${m.name} ${m.description}`).includes(w)),
       ),
-    [menu, diet, avoid],
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [menu, diet, avoid, query],
   );
   const cats = [...categories].sort((a, b) => a.sort - b.sort).filter((c) => visible.some((m) => m.categoryId === c.id));
 
@@ -46,6 +56,22 @@ export default function MenuPage() {
 
       <div className="sticky top-[106px] z-30 border-b border-line bg-white/95 backdrop-blur">
         <div className="wrap no-scrollbar flex gap-2 overflow-x-auto py-3">
+          <label className="relative flex min-h-11 w-48 shrink-0 items-center sm:w-60">
+            <span className="sr-only">Rechercher un plat</span>
+            <Search className="pointer-events-none absolute left-3.5 h-4 w-4 text-muted" />
+            <input
+              type="search"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="Rechercher un plat"
+              className="h-11 w-full rounded-full border border-line bg-white pl-10 pr-9 text-sm outline-none focus:border-ink/50 [&::-webkit-search-cancel-button]:hidden"
+            />
+            {query && (
+              <button type="button" onClick={() => setQuery("")} aria-label="Effacer la recherche" className="absolute right-1.5 grid h-8 w-8 place-items-center rounded-full hover:bg-ink/5">
+                <X className="h-4 w-4" />
+              </button>
+            )}
+          </label>
           {cats.map((c) => (
             <a key={c.id} href={`#${c.id}`} className="flex min-h-11 shrink-0 items-center rounded-full bg-white px-4 text-sm font-bold transition hover:bg-ink hover:text-white">
               {c.name}
@@ -87,7 +113,11 @@ export default function MenuPage() {
       </div>
 
       <div className="doodles"><div className="wrap py-14">
-        {cats.length === 0 && <p className="py-20 text-center text-lg text-muted">Aucun plat ne correspond à ces filtres. Retirez-en un.</p>}
+        {cats.length === 0 && (
+          <p className="py-20 text-center text-lg text-muted">
+            {query ? <>Aucun plat pour « {query} ». Essayez un autre mot.</> : "Aucun plat ne correspond à ces filtres. Retirez-en un."}
+          </p>
+        )}
         {cats.map((c) => (
           <section key={c.id} id={c.id} className="mb-16 scroll-mt-[190px]">
             <h2 className="font-display mb-7 text-6xl">{c.name}</h2>

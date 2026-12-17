@@ -159,7 +159,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
   const allowed = nav.some((n) => n.href === path);
 
   return (
-    <div className="min-h-screen bg-[#f3efe8] lg:grid lg:grid-cols-[260px_1fr]">
+    <div className="min-h-screen bg-[#f3efe8] lg:grid lg:grid-cols-[210px_1fr] xl:grid-cols-[260px_1fr]">
       <aside className="flex flex-col bg-char text-white lg:sticky lg:top-0 lg:h-screen">
         <div className="flex items-center justify-between p-5">
           <Logo light />
@@ -209,7 +209,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
           )}
         </div>
       </aside>
-      <main id="main" className="min-w-0 p-5 lg:p-10">
+      <main id="main" className="min-w-0 p-5 lg:p-6 xl:p-10">
         {me.database === "none" && (
           <p role="alert" className="mb-6 rounded-2xl bg-red-600 p-4 text-sm font-semibold text-white">
             No database is connected, so changes can’t be saved. Add the Supabase keys in Vercel (see README), then redeploy.

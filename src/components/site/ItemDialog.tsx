@@ -79,7 +79,7 @@ function Body({ item }: { item: MenuItem }) {
   };
 
   return (
-    <div className="grid max-h-[92vh] overflow-y-auto md:grid-cols-2 md:overflow-hidden">
+    <div className="grid max-h-[92vh] grid-cols-[minmax(0,1fr)] overflow-y-auto md:grid-cols-2 md:overflow-hidden">
       <div className="relative h-[280px] overflow-hidden bg-paper md:h-full md:min-h-[560px]">
         <Photo src={item.image} alt={item.name} sizes="(min-width: 768px) 50vw, 100vw" className="kenburns" priority />
       </div>
@@ -90,9 +90,9 @@ function Body({ item }: { item: MenuItem }) {
             {item.name}
           </h2>
           <p className="mt-3 leading-relaxed text-muted">{item.description}</p>
-          <p className="mt-3 text-sm text-muted">
-            {item.calories ? `${item.calories} kcal · ` : ""}Un adulte a besoin d’environ 2000 kcal par jour
-          </p>
+          {!!item.calories && (
+            <p className="mt-3 text-sm text-muted">{item.calories} kcal · Un adulte a besoin d’environ 2000 kcal par jour</p>
+          )}
 
           <div className="mt-5 rounded-2xl border border-gold/50 bg-gold/10 p-4">
             <p className="flex items-center gap-2 text-sm font-bold">
@@ -154,8 +154,8 @@ function Body({ item }: { item: MenuItem }) {
               <Plus className="h-4 w-4" />
             </button>
           </div>
-          <button className="btn btn-primary flex-1" disabled={!item.available || !!missing} onClick={add}>
-            {missing ? `Choisissez : ${missing.label}` : item.available ? `Ajouter au panier · ${money(unit * qty)}` : "Épuisé aujourd’hui"}
+          <button className="btn btn-primary min-w-0 flex-1 !px-4" disabled={!item.available || !!missing} onClick={add}>
+            {missing ? <span className="truncate">Choisissez : {missing.label}</span> : item.available ? <span className="truncate">Ajouter<span className="hidden sm:inline"> au panier</span> · {money(unit * qty)}</span> : "Épuisé aujourd’hui"}
           </button>
         </div>
       </div>

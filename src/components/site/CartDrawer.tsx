@@ -110,6 +110,13 @@ export default function CartDrawer() {
   const dealsOn = useStore((s) => s.settings.pizzaDeals && !s.table);
   const subtotal = cartSubtotal(cart);
   const deal = pizzaDeal(cart, type, dealsOn);
+  // Nudge towards the next flyer deal: one more pizza is free, or half price.
+  const pizzas = cart.filter((l) => l.group?.startsWith("pizza")).reduce((n, l) => n + l.qty, 0);
+  const dealTip = !dealsOn || !pizzas
+    ? ""
+    : type === "collection"
+      ? pizzas % 2 === 1 ? "Ajoutez une pizza : la moins chère des deux est offerte." : ""
+      : pizzas % 3 === 1 ? "Ajoutez une 2ème pizza : −50 % sur l’une des deux." : pizzas % 3 === 2 ? "Ajoutez une 3ème pizza : la moins chère est offerte." : "";
 
   useEffect(() => {
     if (!open) return;
@@ -171,6 +178,9 @@ export default function CartDrawer() {
               ))}
             </ul>
             <Upsell />
+            {dealTip && (
+              <p className="mx-5 mb-3 rounded-2xl bg-leaf/10 px-4 py-3 text-sm font-semibold text-leaf">🍕 {dealTip}</p>
+            )}
             <div className="border-t border-line p-5">
               <div className="flex justify-between text-lg font-bold">
                 <span>Sous-total</span>

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { Check, Star } from "lucide-react";
+import { Check, MapPin, Phone, Star } from "lucide-react";
 import { useHydrated, useStore } from "@/lib/store";
 import { cx, money } from "@/lib/utils";
 import type { Order, OrderStatus } from "@/lib/types";
@@ -158,7 +158,7 @@ export default function OrderPage() {
             : `Merci ${order.customer.name.split(" ")[0]} ! ${order.slot === "ASAP" ? `Prévue vers ${eta.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })}` : `Prévue pour ${order.slot}`}.`}
       </h1>
       {order.status === "rejected" ? (
-        <p className="mt-4 text-muted">Vous n’avez rien payé. Appelez le restaurant pour toute question.</p>
+        <p className="mt-4 text-muted">Vous n’avez rien payé. Pour toute question, appelez le restaurant{settings.phone ? <> au <a className="font-semibold underline" href={`tel:${settings.phone.replace(/[^\d+]/g, "")}`}>{settings.phone}</a></> : ""}.</p>
       ) : (
         <ol className="mt-10 space-y-0" aria-label="Avancement de la commande">
           {steps.map((step, i) => {
@@ -177,7 +177,29 @@ export default function OrderPage() {
           })}
         </ol>
       )}
-      <div className="mt-10 rounded-3xl bg-paper p-6">
+      {order.status !== "rejected" && order.status !== "completed" && (
+        <div className="mt-10 grid gap-3 sm:grid-cols-2">
+          <p className="flex gap-3 rounded-2xl bg-white p-4 text-sm">
+            <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-ember" />
+            <span>
+              {order.dineIn ? (
+                <>Servie à votre table{order.table ? ` (table ${order.table})` : ""}.</>
+              ) : order.type === "delivery" ? (
+                <>Livraison au <b>{order.customer.address}{order.customer.postcode ? `, ${order.customer.postcode}` : ""}</b></>
+              ) : (
+                <>À retirer au <b>{settings.address}</b></>
+              )}
+            </span>
+          </p>
+          {settings.phone && (
+            <a href={`tel:${settings.phone.replace(/[^\d+]/g, "")}`} className="flex items-center gap-3 rounded-2xl bg-white p-4 text-sm font-semibold hover:bg-ember/5">
+              <Phone className="h-4 w-4 shrink-0 text-ember" />
+              Un souci ? Appelez le {settings.phone}
+            </a>
+          )}
+        </div>
+      )}
+      <div className="mt-6 rounded-3xl bg-paper p-6">
         <h2 className="font-display text-2xl font-semibold">Récapitulatif</h2>
         <ul className="mt-3 divide-y divide-line text-sm">
           {order.lines.map((l) => (
