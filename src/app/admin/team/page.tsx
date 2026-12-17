@@ -5,6 +5,7 @@ import { Trash2, ShieldCheck } from "lucide-react";
 import type { TeamMember, TeamRole } from "@/lib/types";
 
 const ROLE_HELP: Record<TeamRole, string> = {
+  kitchen: "Live orders only: accept, print kitchen slips, mark ready. For the kitchen tablet",
   staff: "Live orders, counter orders, printing slips, pausing orders",
   owner: "Everything: menu, prices, settings, promo codes, reports, customers, feedback and this team",
 };
@@ -14,7 +15,7 @@ export default function TeamPage() {
   const [envOwners, setEnvOwners] = useState<string[]>([]);
   const [email, setEmail] = useState("");
   const [name, setName] = useState("");
-  const [role, setRole] = useState<TeamRole>("staff");
+  const [role, setRole] = useState<TeamRole>("kitchen");
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -66,8 +67,8 @@ export default function TeamPage() {
       <h1 className="font-display text-4xl font-semibold">Team</h1>
       <p className="mt-1 text-muted">Choose who can open the dashboard. They sign in with this email (Google or email code).</p>
 
-      <div className="mt-6 grid gap-3 sm:grid-cols-2">
-        {(["staff", "owner"] as const).map((r) => (
+      <div className="mt-6 grid gap-3 sm:grid-cols-3">
+        {(["kitchen", "staff", "owner"] as const).map((r) => (
           <div key={r} className="rounded-2xl bg-white p-4 text-sm">
             <p className="font-bold capitalize">{r}</p>
             <p className="mt-1 text-muted">{ROLE_HELP[r]}</p>
@@ -82,11 +83,12 @@ export default function TeamPage() {
         </div>
         <div>
           <label className="label" htmlFor="t-name">Name (optional)</label>
-          <input id="t-name" className="field" value={name} onChange={(e) => setName(e.target.value)} maxLength={60} placeholder="Ali, kitchen" />
+          <input id="t-name" className="field" value={name} onChange={(e) => setName(e.target.value)} maxLength={60} placeholder="Kitchen tablet" />
         </div>
         <div>
           <label className="label" htmlFor="t-role">Role</label>
           <select id="t-role" className="field" value={role} onChange={(e) => setRole(e.target.value as TeamRole)}>
+            <option value="kitchen">Kitchen</option>
             <option value="staff">Staff</option>
             <option value="owner">Owner</option>
           </select>
@@ -118,6 +120,7 @@ export default function TeamPage() {
               disabled={busy}
               onChange={(e) => save(team.map((x) => (x.email === m.email ? { ...x, role: e.target.value as TeamRole } : x)), `${m.email} is now ${e.target.value}.`)}
             >
+              <option value="kitchen">Kitchen</option>
               <option value="staff">Staff</option>
               <option value="owner">Owner</option>
             </select>

@@ -102,7 +102,7 @@ export type Order = {
 };
 
 /** Someone who can open the dashboard. Owners see everything; staff see live and counter orders. */
-export type TeamRole = "owner" | "staff";
+export type TeamRole = "owner" | "staff" | "kitchen";
 export type TeamMember = { email: string; role: TeamRole; name?: string };
 
 export type DeliveryZone = {

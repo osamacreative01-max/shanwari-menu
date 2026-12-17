@@ -92,7 +92,7 @@ export async function clerkAdminState(): Promise<AdminState> {
   if (!role && emails.length) {
     const team = await getTeam().catch(() => []);
     const roles = team.filter((m) => emails.includes(m.email.toLowerCase())).map((m) => m.role);
-    role = roles.includes("owner") ? "owner" : roles.includes("staff") ? "staff" : null;
+    role = roles.includes("owner") ? "owner" : roles.includes("staff") ? "staff" : roles.includes("kitchen") ? "kitchen" : null;
   }
   const state: AdminState = {
     signedIn: Boolean(user),
@@ -121,6 +121,12 @@ export async function isAdmin() {
 }
 
 /** Owner or staff: live orders, counter orders, pausing new orders. */
+/** Owner or staff: can take counter orders. The kitchen login can't. */
+export async function isCounterStaff() {
+  const r = await dashboardRole();
+  return r === "owner" || r === "staff";
+}
+
 export async function isStaff() {
   return (await dashboardRole()) !== null;
 }

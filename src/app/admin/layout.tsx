@@ -9,9 +9,9 @@ import { Logo } from "@/components/site/Header";
 import { useStore } from "@/lib/store";
 import { cx } from "@/lib/utils";
 
-/** Staff see only the pages marked staff; owners see everything. */
+/** Staff see only the pages marked staff, the kitchen login only those marked kitchen; owners see everything. */
 const NAV = [
-  { href: "/admin", label: "Live orders", icon: ClipboardList, staff: true },
+  { href: "/admin", label: "Live orders", icon: ClipboardList, staff: true, kitchen: true },
   { href: "/admin/counter", label: "Counter order", icon: ShoppingBasket, staff: true },
   { href: "/admin/menu", label: "Menu", icon: UtensilsCrossed },
   { href: "/admin/settings", label: "Hours and delivery", icon: Settings },
@@ -97,7 +97,7 @@ function SaveBadge() {
 
 type Me = {
   admin: boolean;
-  role?: "owner" | "staff" | null;
+  role?: "owner" | "staff" | "kitchen" | null;
   database: "supabase" | "local" | "none";
   clerk?: boolean;
   signedIn?: boolean;
@@ -147,15 +147,14 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
     if (!me?.admin) return;
     const load = () => useStore.getState().loadOrders().catch(() => {});
     load();
-    if (me.role !== "staff") useStore.getState().loadPromos().catch(() => {});
+    if (me.role === "owner") useStore.getState().loadPromos().catch(() => {});
     const t = setInterval(load, 5000);
     return () => clearInterval(t);
   }, [me?.admin, me?.role]);
 
   if (!me) return <div className="min-h-screen bg-char" />;
   if (!me.admin) return me.clerk ? <ClerkLogin me={me} /> : <Login onIn={checkMe} />;
-  const isOwner = me.role !== "staff";
-  const nav = NAV.filter((n) => isOwner || ("staff" in n && n.staff));
+  const nav = NAV.filter((n) => me.role === "owner" || (me.role === "kitchen" ? "kitchen" in n && n.kitchen : "staff" in n && n.staff));
   const allowed = nav.some((n) => n.href === path);
 
   return (

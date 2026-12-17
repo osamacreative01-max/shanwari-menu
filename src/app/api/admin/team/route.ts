@@ -23,7 +23,7 @@ export async function PUT(request: Request) {
     if (!EMAIL.test(email)) return Response.json({ error: `Not a valid email: ${email || "(empty)"}` }, { status: 400 });
     if (seen.has(email)) continue; // owners from Vercel and duplicates
     seen.add(email);
-    clean.push({ email, role: m.role === "owner" ? "owner" : "staff", name: String(m.name ?? "").trim().slice(0, 60) || undefined });
+    clean.push({ email, role: m.role === "owner" ? "owner" : m.role === "kitchen" ? "kitchen" : "staff", name: String(m.name ?? "").trim().slice(0, 60) || undefined });
   }
   try {
     await saveTeam(clean.slice(0, 50));
