@@ -9,18 +9,18 @@ import { Logo } from "@/components/site/Header";
 import { useStore } from "@/lib/store";
 import { cx } from "@/lib/utils";
 
-/** Staff see only the pages marked staff, the kitchen login only those marked kitchen; owners see everything. */
+/** Owners see everything; staff and the kitchen login see the pages ticked for them on the Team page. Team is owner-only. */
 const NAV = [
-  { href: "/admin", label: "Live orders", icon: ClipboardList, staff: true, kitchen: true },
-  { href: "/admin/counter", label: "Counter order", icon: ShoppingBasket, staff: true },
-  { href: "/admin/menu", label: "Menu", icon: UtensilsCrossed },
-  { href: "/admin/settings", label: "Hours and delivery", icon: Settings },
-  { href: "/admin/content", label: "Website text", icon: Type },
-  { href: "/admin/promos", label: "Promo codes", icon: Tag },
-  { href: "/admin/reports", label: "Reports", icon: BarChart3 },
-  { href: "/admin/customers", label: "Customers", icon: Users },
-  { href: "/admin/feedback", label: "Feedback", icon: Star },
-  { href: "/admin/tables", label: "Table QR codes", icon: QrCode },
+  { href: "/admin", section: "orders", label: "Live orders", icon: ClipboardList },
+  { href: "/admin/counter", section: "counter", label: "Counter order", icon: ShoppingBasket },
+  { href: "/admin/menu", section: "menu", label: "Menu", icon: UtensilsCrossed },
+  { href: "/admin/settings", section: "hours", label: "Hours and delivery", icon: Settings },
+  { href: "/admin/content", section: "content", label: "Website text", icon: Type },
+  { href: "/admin/promos", section: "promos", label: "Promo codes", icon: Tag },
+  { href: "/admin/reports", section: "reports", label: "Reports", icon: BarChart3 },
+  { href: "/admin/customers", section: "customers", label: "Customers", icon: Users },
+  { href: "/admin/feedback", section: "feedback", label: "Feedback", icon: Star },
+  { href: "/admin/tables", section: "tables", label: "Table QR codes", icon: QrCode },
   { href: "/admin/team", label: "Team", icon: UserCog },
 ];
 
@@ -98,6 +98,7 @@ function SaveBadge() {
 type Me = {
   admin: boolean;
   role?: "owner" | "staff" | "kitchen" | null;
+  sections?: string[];
   database: "supabase" | "local" | "none";
   clerk?: boolean;
   signedIn?: boolean;
@@ -147,14 +148,14 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
     if (!me?.admin) return;
     const load = () => useStore.getState().loadOrders().catch(() => {});
     load();
-    if (me.role === "owner") useStore.getState().loadPromos().catch(() => {});
+    if (me.sections?.includes("promos")) useStore.getState().loadPromos().catch(() => {});
     const t = setInterval(load, 5000);
     return () => clearInterval(t);
-  }, [me?.admin, me?.role]);
+  }, [me?.admin, me?.sections]);
 
   if (!me) return <div className="min-h-screen bg-char" />;
   if (!me.admin) return me.clerk ? <ClerkLogin me={me} /> : <Login onIn={checkMe} />;
-  const nav = NAV.filter((n) => me.role === "owner" || (me.role === "kitchen" ? "kitchen" in n && n.kitchen : "staff" in n && n.staff));
+  const nav = NAV.filter((n) => me.role === "owner" || (!!n.section && !!me.sections?.includes(n.section)));
   const allowed = nav.some((n) => n.href === path);
 
   return (
@@ -218,9 +219,11 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
           children
         ) : (
           <div className="mx-auto mt-16 max-w-md rounded-3xl bg-white p-8 text-center">
-            <h1 className="font-display text-3xl font-semibold">Owner only</h1>
-            <p className="mt-2 text-muted">Your account can use Live orders and Counter order. Ask the owner if you need more.</p>
-            <Link href="/admin" className="btn btn-primary mt-6">Go to Live orders</Link>
+            <h1 className="font-display text-3xl font-semibold">Not for your account</h1>
+            <p className="mt-2 text-muted">
+              {nav.length ? `Your account can use: ${nav.map((n) => n.label).join(", ")}.` : "The owner hasn't given your account any pages yet."} Ask the owner if you need more.
+            </p>
+            {nav[0] && <Link href={nav[0].href} className="btn btn-primary mt-6">Go to {nav[0].label}</Link>}
           </div>
         )}
       </main>

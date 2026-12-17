@@ -1,10 +1,10 @@
-import { isAdmin, unauthorized } from "@/lib/server/auth";
+import { can, unauthorized } from "@/lib/server/auth";
 import { uploadImage } from "@/lib/server/db";
 
 const MAX = 5 * 1024 * 1024; // 5 MB
 
 export async function POST(request: Request) {
-  if (!(await isAdmin())) return unauthorized();
+  if (!(await can("menu"))) return unauthorized();
   const form = await request.formData().catch(() => null);
   const file = form?.get("file");
   if (!(file instanceof File)) return Response.json({ error: "Choose a photo to upload." }, { status: 400 });

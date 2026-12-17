@@ -105,6 +105,12 @@ export type Order = {
 export type TeamRole = "owner" | "staff" | "kitchen";
 export type TeamMember = { email: string; role: TeamRole; name?: string };
 
+/** Dashboard pages an owner can open to staff or the kitchen login. Team stays owner-only. */
+export const SECTIONS = ["orders", "counter", "menu", "hours", "content", "promos", "reports", "customers", "feedback", "tables"] as const;
+export type Section = (typeof SECTIONS)[number];
+export type RoleAccess = Record<"staff" | "kitchen", Section[]>;
+export const DEFAULT_ACCESS: RoleAccess = { staff: ["orders", "counter"], kitchen: ["orders"] };
+
 export type DeliveryZone = {
   id: string;
   name: string;

@@ -1,6 +1,6 @@
 import { connection } from "next/server";
 import { clerkClient } from "@clerk/nextjs/server";
-import { isAdmin, unauthorized } from "@/lib/server/auth";
+import { can, unauthorized } from "@/lib/server/auth";
 import { listOrdersBetween } from "@/lib/server/db";
 import { clerkEnabled } from "@/lib/clerk";
 
@@ -23,7 +23,7 @@ const normPhone = (p: string) => p.replace(/[\s.-]/g, "").replace(/^\+33/, "0");
 /** One row per customer, built from every order plus sign-in accounts that never ordered. */
 export async function GET() {
   await connection();
-  if (!(await isAdmin())) return unauthorized();
+  if (!(await can("customers"))) return unauthorized();
   try {
     const orders = await listOrdersBetween(0, Date.now() + 60_000);
     const byKey = new Map<string, Customer>();

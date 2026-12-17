@@ -3,14 +3,14 @@ import { createHmac, timingSafeEqual } from "crypto";
 import { cookies } from "next/headers";
 import { auth, currentUser } from "@clerk/nextjs/server";
 import { clerkEnabled } from "@/lib/clerk";
-import { getTeam } from "@/lib/server/db";
-import type { TeamRole } from "@/lib/types";
+import { getAccess, getTeam } from "@/lib/server/db";
+import { DEFAULT_ACCESS, SECTIONS, type RoleAccess, type Section, type TeamRole } from "@/lib/types";
 
 /*
  * With Clerk on, the dashboard is for signed-in users with a verified email:
  * emails in ADMIN_EMAILS (comma separated, set in Vercel) are always owners;
- * owners can add more owners or staff on the Team page. Staff only get live
- * and counter orders. Without Clerk:
+ * owners can add more owners, staff or a kitchen login on the Team page, and
+ * tick which dashboard pages staff and the kitchen may open. Without Clerk:
  * one shared staff password (ADMIN_PASSWORD). Signing in sets an httpOnly
  * cookie signed with SESSION_SECRET. Local development falls back to "1234".
  */
@@ -70,6 +70,7 @@ const checked = new Map<string, { at: number; state: AdminState }>();
 /** Forget remembered roles, so a Team change counts at once. */
 export function clearRoleCache() {
   checked.clear();
+  accessCache = null;
 }
 
 /** The owners named in Vercel (ADMIN_EMAILS). The Team page can't remove them. */
@@ -115,20 +116,28 @@ export async function dashboardRole(): Promise<TeamRole | null> {
   return !!exp && !!sig && safeEqual(sig, sign(exp)) && Number(exp) > Date.now() ? "owner" : null;
 }
 
-/** Owner only: menu, prices, settings, promo codes, reports, customers, feedback, team. */
+/** Owner only: the Team page (who can sign in, and what staff and the kitchen may open). */
 export async function isAdmin() {
   return (await dashboardRole()) === "owner";
 }
 
-/** Owner or staff: live orders, counter orders, pausing new orders. */
-/** Owner or staff: can take counter orders. The kitchen login can't. */
-export async function isCounterStaff() {
-  const r = await dashboardRole();
-  return r === "owner" || r === "staff";
+/*
+ * Pages the asker may use. Owners: all. Staff and the kitchen login: what the
+ * owner ticked on the Team page. Remembered briefly, like roles.
+ */
+let accessCache: { at: number; value: RoleAccess } | null = null;
+export async function mySections(role?: TeamRole | null): Promise<Section[]> {
+  const r = role === undefined ? await dashboardRole() : role;
+  if (!r) return [];
+  if (r === "owner") return [...SECTIONS];
+  if (!accessCache || Date.now() - accessCache.at > CHECK_TTL) accessCache = { at: Date.now(), value: await getAccess().catch(() => DEFAULT_ACCESS) };
+  return accessCache.value[r];
 }
 
-export async function isStaff() {
-  return (await dashboardRole()) !== null;
+/** True if the asker may use at least one of these pages. */
+export async function can(...sections: Section[]) {
+  const mine = await mySections();
+  return sections.some((s) => mine.includes(s));
 }
 
 export function unauthorized() {

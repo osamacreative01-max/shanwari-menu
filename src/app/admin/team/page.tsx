@@ -2,17 +2,73 @@
 
 import { useEffect, useState } from "react";
 import { Trash2, ShieldCheck } from "lucide-react";
-import type { TeamMember, TeamRole } from "@/lib/types";
+import { DEFAULT_ACCESS, SECTIONS, type RoleAccess, type Section, type TeamMember, type TeamRole } from "@/lib/types";
 
-const ROLE_HELP: Record<TeamRole, string> = {
-  kitchen: "Live orders only: accept, print kitchen slips, mark ready. For the kitchen tablet",
-  staff: "Live orders, counter orders, printing slips, pausing orders",
-  owner: "Everything: menu, prices, settings, promo codes, reports, customers, feedback and this team",
+const SECTION_LABEL: Record<Section, string> = {
+  orders: "Live orders (accept, print slips, pause orders)",
+  counter: "Counter order",
+  menu: "Menu and prices",
+  hours: "Hours and delivery",
+  content: "Website text",
+  promos: "Promo codes",
+  reports: "Reports (sales)",
+  customers: "Customers (names, phones, emails)",
+  feedback: "Feedback",
+  tables: "Table QR codes",
 };
+
+/** Owner picks which dashboard pages staff and the kitchen login can open. */
+function AccessTable({ access, busy, onChange }: { access: RoleAccess; busy: boolean; onChange: (a: RoleAccess) => void }) {
+  const toggle = (role: keyof RoleAccess, s: Section) => {
+    const has = access[role].includes(s);
+    onChange({ ...access, [role]: has ? access[role].filter((x) => x !== s) : SECTIONS.filter((x) => x === s || access[role].includes(x)) });
+  };
+  return (
+    <div className="mt-6 overflow-x-auto rounded-2xl bg-white">
+      <table className="w-full text-sm">
+        <caption className="p-5 pb-2 text-left">
+          <span className="block font-bold">What each role can open</span>
+          <span className="block text-muted">Tick a box to give that page. Owners always have everything, and only owners can open this Team page.</span>
+        </caption>
+        <thead>
+          <tr className="border-b border-line text-left">
+            <th className="p-3 pl-5 font-semibold">Page</th>
+            <th className="p-3 text-center font-semibold">Kitchen</th>
+            <th className="p-3 text-center font-semibold">Staff</th>
+            <th className="p-3 pr-5 text-center font-semibold">Owner</th>
+          </tr>
+        </thead>
+        <tbody>
+          {SECTIONS.map((s) => (
+            <tr key={s} className="border-b border-line last:border-0">
+              <td className="p-3 pl-5">{SECTION_LABEL[s]}</td>
+              {(["kitchen", "staff"] as const).map((role) => (
+                <td key={role} className="p-3 text-center">
+                  <input
+                    type="checkbox"
+                    className="h-5 w-5 accent-ember"
+                    aria-label={`${role === "kitchen" ? "Kitchen" : "Staff"}: ${SECTION_LABEL[s]}`}
+                    checked={access[role].includes(s)}
+                    disabled={busy}
+                    onChange={() => toggle(role, s)}
+                  />
+                </td>
+              ))}
+              <td className="p-3 pr-5 text-center">
+                <input type="checkbox" className="h-5 w-5" checked disabled aria-label={`Owner: ${SECTION_LABEL[s]}`} />
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
 
 export default function TeamPage() {
   const [team, setTeam] = useState<TeamMember[] | null>(null);
   const [envOwners, setEnvOwners] = useState<string[]>([]);
+  const [access, setAccess] = useState<RoleAccess>(DEFAULT_ACCESS);
   const [email, setEmail] = useState("");
   const [name, setName] = useState("");
   const [role, setRole] = useState<TeamRole>("kitchen");
@@ -25,6 +81,7 @@ export default function TeamPage() {
       .then((d) => {
         setTeam(d.team ?? []);
         setEnvOwners(d.envOwners ?? []);
+        if (d.access) setAccess(d.access);
       })
       .catch(() => setTeam([]));
   }, []);
@@ -42,6 +99,25 @@ export default function TeamPage() {
     } catch (e) {
       setMsg({ ok: false, text: (e as Error).message });
       return false;
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const saveAccess = async (next: RoleAccess) => {
+    const before = access;
+    setAccess(next);
+    setBusy(true);
+    setMsg(null);
+    try {
+      const r = await fetch("/api/admin/team", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ access: next }) });
+      const d = await r.json();
+      if (!r.ok) throw new Error(d.error || "Could not save.");
+      setAccess(d.access);
+      setMsg({ ok: true, text: "Access saved. It counts within a minute." });
+    } catch (e) {
+      setAccess(before);
+      setMsg({ ok: false, text: (e as Error).message });
     } finally {
       setBusy(false);
     }
@@ -67,15 +143,9 @@ export default function TeamPage() {
       <h1 className="font-display text-4xl font-semibold">Team</h1>
       <p className="mt-1 text-muted">Choose who can open the dashboard. They sign in with this email (Google or email code).</p>
 
-      <div className="mt-6 grid gap-3 sm:grid-cols-3">
-        {(["kitchen", "staff", "owner"] as const).map((r) => (
-          <div key={r} className="rounded-2xl bg-white p-4 text-sm">
-            <p className="font-bold capitalize">{r}</p>
-            <p className="mt-1 text-muted">{ROLE_HELP[r]}</p>
-          </div>
-        ))}
-      </div>
+      <AccessTable access={access} busy={busy} onChange={saveAccess} />
 
+      <h2 className="mt-10 font-display text-2xl font-semibold">People</h2>
       <form onSubmit={add} className="mt-6 grid gap-3 rounded-2xl bg-white p-5 sm:grid-cols-[1fr_1fr_auto_auto] sm:items-end">
         <div>
           <label className="label" htmlFor="t-email">Email</label>

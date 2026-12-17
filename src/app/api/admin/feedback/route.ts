@@ -1,11 +1,11 @@
 import { connection } from "next/server";
-import { isAdmin, unauthorized } from "@/lib/server/auth";
+import { can, unauthorized } from "@/lib/server/auth";
 import { listOrdersBetween } from "@/lib/server/db";
 
 /** Every rating customers left, newest first. */
 export async function GET() {
   await connection();
-  if (!(await isAdmin())) return unauthorized();
+  if (!(await can("feedback"))) return unauthorized();
   try {
     const orders = await listOrdersBetween(0, Date.now() + 60_000);
     const feedback = orders

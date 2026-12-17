@@ -1,5 +1,5 @@
 import { connection } from "next/server";
-import { isStaff, unauthorized } from "@/lib/server/auth";
+import { can, unauthorized } from "@/lib/server/auth";
 import { countReceiptPrint, getOrder, setOrderPaid, setOrderStatus } from "@/lib/server/db";
 import { withReceiptCode } from "@/lib/server/receipt";
 import type { OrderStatus } from "@/lib/types";
@@ -9,7 +9,7 @@ const STATUSES: OrderStatus[] = ["new", "accepted", "preparing", "ready", "out",
 /** One order, for printing its kitchen slip or receipt. */
 export async function GET(_request: Request, ctx: RouteContext<"/api/admin/orders/[id]">) {
   await connection();
-  if (!(await isStaff())) return unauthorized();
+  if (!(await can("orders"))) return unauthorized();
   const { id } = await ctx.params;
   const order = await getOrder(id);
   if (!order) return Response.json({ error: "Order not found." }, { status: 404 });
@@ -18,7 +18,7 @@ export async function GET(_request: Request, ctx: RouteContext<"/api/admin/order
 
 /** Changes an order's status, marks a counter order as paid, or counts a receipt print. */
 export async function PATCH(request: Request, ctx: RouteContext<"/api/admin/orders/[id]">) {
-  if (!(await isStaff())) return unauthorized();
+  if (!(await can("orders"))) return unauthorized();
   const { id } = await ctx.params;
   const { status, paid, printed } = await request.json().catch(() => ({}));
   try {

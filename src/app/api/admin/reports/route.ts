@@ -1,5 +1,5 @@
 import { connection } from "next/server";
-import { isAdmin, unauthorized } from "@/lib/server/auth";
+import { can, unauthorized } from "@/lib/server/auth";
 import { listOrdersBetween } from "@/lib/server/db";
 
 const DAY = 86_400_000;
@@ -7,7 +7,7 @@ const DAY = 86_400_000;
 /** Orders between ?from and ?to (ms), trimmed to what the reports need. At most 400 days. */
 export async function GET(request: Request) {
   await connection();
-  if (!(await isAdmin())) return unauthorized();
+  if (!(await can("reports"))) return unauthorized();
   const url = new URL(request.url);
   const from = Number(url.searchParams.get("from"));
   const to = Number(url.searchParams.get("to"));

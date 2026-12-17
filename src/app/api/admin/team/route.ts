@@ -1,6 +1,6 @@
 import { connection } from "next/server";
 import { clearRoleCache, envOwners, isAdmin, unauthorized } from "@/lib/server/auth";
-import { getTeam, saveTeam } from "@/lib/server/db";
+import { cleanAccess, getAccess, getTeam, saveAccess, saveTeam } from "@/lib/server/db";
 import type { TeamMember } from "@/lib/types";
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -9,12 +9,22 @@ const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 export async function GET() {
   await connection();
   if (!(await isAdmin())) return unauthorized();
-  return Response.json({ team: await getTeam(), envOwners: envOwners() }, { headers: { "Cache-Control": "no-store" } });
+  return Response.json({ team: await getTeam(), access: await getAccess(), envOwners: envOwners() }, { headers: { "Cache-Control": "no-store" } });
 }
 
 export async function PUT(request: Request) {
   if (!(await isAdmin())) return unauthorized();
-  const { team } = await request.json().catch(() => ({ team: null }));
+  const { team, access } = await request.json().catch(() => ({ team: null }));
+  if (access !== undefined && team === undefined) {
+    const clean = cleanAccess(access);
+    try {
+      await saveAccess(clean);
+      clearRoleCache();
+      return Response.json({ ok: true, access: clean });
+    } catch (e) {
+      return Response.json({ error: (e as Error).message }, { status: 500 });
+    }
+  }
   if (!Array.isArray(team)) return Response.json({ error: "Bad data." }, { status: 400 });
   const seen = new Set(envOwners());
   const clean: TeamMember[] = [];

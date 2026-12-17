@@ -2,7 +2,7 @@ import "server-only";
 import { promises as fs } from "fs";
 import path from "path";
 import { seedCategories, seedMenu, seedPromos, seedSettings } from "@/lib/seed";
-import type { Category, MenuItem, Order, OrderStatus, Promo, Settings, TeamMember } from "@/lib/types";
+import { DEFAULT_ACCESS, SECTIONS, type Category, type MenuItem, type Order, type OrderStatus, type Promo, type RoleAccess, type Settings, type TeamMember } from "@/lib/types";
 
 /*
  * Storage for everything the restaurant edits, plus orders.
@@ -58,7 +58,7 @@ async function sb(pathname: string, init: RequestInit = {}) {
 /* ---------------- local file fallback ---------------- */
 
 const FILE = path.join(process.cwd(), ".data", "db.json");
-type FileDb = Partial<SiteData> & { orders?: Order[]; team?: TeamMember[] };
+type FileDb = Partial<SiteData> & { orders?: Order[]; team?: TeamMember[]; access?: RoleAccess };
 
 async function readFile(): Promise<FileDb> {
   try {
@@ -114,6 +114,36 @@ export async function saveTeam(team: TeamMember[]) {
   }
   const db = await readFile();
   db.team = team;
+  await writeFile(db);
+}
+
+/** Which dashboard pages staff and the kitchen login may open (chosen on the Team page). */
+export function cleanAccess(v: unknown): RoleAccess {
+  const pick = (x: unknown, d: RoleAccess[keyof RoleAccess]) =>
+    Array.isArray(x) ? SECTIONS.filter((s) => x.includes(s)) : d;
+  const o = (v ?? {}) as Partial<Record<keyof RoleAccess, unknown>>;
+  return { staff: pick(o.staff, DEFAULT_ACCESS.staff), kitchen: pick(o.kitchen, DEFAULT_ACCESS.kitchen) };
+}
+
+export async function getAccess(): Promise<RoleAccess> {
+  if (usingSupabase) {
+    const rows: { value: RoleAccess }[] = await sb("/rest/v1/site_data?select=value&key=eq.access");
+    return cleanAccess(rows[0]?.value);
+  }
+  return cleanAccess((await readFile()).access);
+}
+
+export async function saveAccess(access: RoleAccess) {
+  if (usingSupabase) {
+    await sb("/rest/v1/site_data", {
+      method: "POST",
+      headers: { Prefer: "resolution=merge-duplicates" },
+      body: JSON.stringify({ key: "access", value: access }),
+    });
+    return;
+  }
+  const db = await readFile();
+  db.access = access;
   await writeFile(db);
 }
 
