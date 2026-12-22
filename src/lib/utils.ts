@@ -67,11 +67,34 @@ export function vatIncluded(cart: CartLine[], discountRatio = 0) {
 
 export const DAYS = ["Dimanche", "Lundi", "Mardi", "Mercredi", "Jeudi", "Vendredi", "Samedi"];
 
-export function todayHours(settings: Settings, now = new Date()) {
+/** The restaurant is in Amiens: opening hours are Paris time, whatever clock the server (UTC on Vercel) or the phone uses. */
+export const RESTAURANT_TZ = "Europe/Paris";
+
+/**
+ * Paris wall-clock time as a Date whose getDay/getHours/getMinutes read Paris values.
+ * Only for comparing against opening hours; never store it.
+ */
+export function restaurantNow(at: Date | number = Date.now()) {
+  const parts = new Intl.DateTimeFormat("en-US", {
+    timeZone: RESTAURANT_TZ,
+    year: "numeric", month: "2-digit", day: "2-digit",
+    hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23",
+  }).formatToParts(new Date(at));
+  const n = (t: string) => Number(parts.find((p) => p.type === t)?.value);
+  return new Date(n("year"), n("month") - 1, n("day"), n("hour"), n("minute"), n("second"));
+}
+
+/** Minutes since midnight, Paris time. */
+export const restaurantMinutes = (at: Date | number = Date.now()) => {
+  const d = restaurantNow(at);
+  return d.getHours() * 60 + d.getMinutes();
+};
+
+export function todayHours(settings: Settings, now = restaurantNow()) {
   return settings.hours.find((h) => h.day === DAYS[now.getDay()]);
 }
 
-export function isOpenNow(settings: Settings, now = new Date()) {
+export function isOpenNow(settings: Settings, now = restaurantNow()) {
   const h = todayHours(settings, now);
   if (!h || h.closed) return false;
   const mins = now.getHours() * 60 + now.getMinutes();
@@ -81,7 +104,7 @@ export function isOpenNow(settings: Settings, now = new Date()) {
 }
 
 /** 15-minute slots for the rest of today, starting after prep time. */
-export function timeSlots(settings: Settings, minutesAhead: number, now = new Date()) {
+export function timeSlots(settings: Settings, minutesAhead: number, now = restaurantNow()) {
   const h = todayHours(settings, now);
   if (!h || h.closed) return [];
   const [ch, cm] = h.close.split(":").map(Number);

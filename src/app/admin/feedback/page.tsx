@@ -102,7 +102,7 @@ export default function FeedbackPage() {
           <li key={f.orderId} className="rounded-2xl bg-white p-5">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <Stars n={f.rating} />
-              <span className="text-xs text-muted">{new Date(f.at).toLocaleString("fr-FR", { dateStyle: "medium", timeStyle: "short" })}</span>
+              <span className="text-xs text-muted">{new Date(f.at).toLocaleString("fr-FR", { timeZone: "Europe/Paris", dateStyle: "medium", timeStyle: "short" })}</span>
             </div>
             {f.comment ? <p className="mt-3">« {f.comment} »</p> : <p className="mt-3 text-sm text-muted">No comment.</p>}
             {f.comment && (

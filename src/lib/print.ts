@@ -23,9 +23,9 @@ export function orderMode(o: Order) {
   return "À EMPORTER";
 }
 
-const time = (t: number) => new Date(t).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" });
-const seconds = (t: number) => new Date(t).toLocaleTimeString("fr-FR");
-const date = (t: number) => new Date(t).toLocaleDateString("fr-FR");
+const time = (t: number) => new Date(t).toLocaleTimeString("fr-FR", { timeZone: "Europe/Paris", hour: "2-digit", minute: "2-digit" });
+const seconds = (t: number) => new Date(t).toLocaleTimeString("fr-FR", { timeZone: "Europe/Paris" });
+const date = (t: number) => new Date(t).toLocaleDateString("fr-FR", { timeZone: "Europe/Paris" });
 
 /** VAT by rate (10 %, 5,5 %, 20 %…), after discounts, as French receipts show it. Delivery is charged at 10 %. */
 function vatByRate(o: Order) {

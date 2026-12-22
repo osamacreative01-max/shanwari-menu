@@ -109,7 +109,7 @@ function Orders() {
               </span>
             </div>
             <p className="mt-1 text-sm text-muted">
-              {new Date(o.createdAt).toLocaleString("fr-FR", { dateStyle: "medium", timeStyle: "short" })} · {o.dineIn ? `Sur place${o.table ? ` · table ${o.table}` : ""}` : o.type === "delivery" ? "Livraison" : "À emporter"}
+              {new Date(o.createdAt).toLocaleString("fr-FR", { timeZone: "Europe/Paris", dateStyle: "medium", timeStyle: "short" })} · {o.dineIn ? `Sur place${o.table ? ` · table ${o.table}` : ""}` : o.type === "delivery" ? "Livraison" : "À emporter"}
             </p>
             <p className="mt-3 text-sm">{o.lines.map((l) => `${l.qty} × ${l.name}`).join(", ")}</p>
             <div className="mt-3 flex flex-wrap items-center justify-between gap-3">

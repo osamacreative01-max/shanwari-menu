@@ -23,7 +23,7 @@ function Card({ r, hidden }: { r: Review; hidden?: boolean }) {
       <p className="mt-4 line-clamp-5 flex-1 leading-relaxed">« {r.comment} »</p>
       <p className="mt-5 text-sm">
         <b>{r.name}</b>
-        <span className="text-muted"> · {new Date(r.at).toLocaleDateString("fr-FR", { month: "long", year: "numeric" })}</span>
+        <span className="text-muted"> · {new Date(r.at).toLocaleDateString("fr-FR", { timeZone: "Europe/Paris", month: "long", year: "numeric" })}</span>
       </p>
     </li>
   );

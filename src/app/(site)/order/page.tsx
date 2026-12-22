@@ -4,17 +4,17 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Check, MapPin, Phone, Star } from "lucide-react";
 import { useHydrated, useStore } from "@/lib/store";
-import { cx, money } from "@/lib/utils";
+import { cx, money, restaurantMinutes } from "@/lib/utils";
 import type { Order, OrderStatus } from "@/lib/types";
 
 /** Time the order should be ready or at the door: the chosen slot, or order time + the usual minutes. */
 function etaOf(order: Order, minutes: number) {
   if (order.slot && order.slot !== "ASAP" && /^\d{1,2}:\d{2}$/.test(order.slot)) {
+    // The slot is Paris time: count from the order time, read on the Paris clock.
     const [h, m] = order.slot.split(":").map(Number);
-    const d = new Date(order.createdAt);
-    d.setHours(h, m, 0, 0);
-    if (d.getTime() < order.createdAt - 3_600_000) d.setDate(d.getDate() + 1); // slot after midnight
-    return d.getTime();
+    let diff = h * 60 + m - restaurantMinutes(order.createdAt);
+    if (diff < -60) diff += 24 * 60; // slot after midnight
+    return order.createdAt + diff * 60_000;
   }
   return order.createdAt + minutes * 60_000;
 }
@@ -36,7 +36,7 @@ function Countdown({ at, label }: { at: number; label: string }) {
       <p>
         <span className="block text-sm text-white/70">{label}</span>
         <span className="font-display text-2xl font-semibold">
-          {mins > 90 ? `vers ${new Date(at).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })}` : mins > 0 ? `≈ ${mins} min` : "D’une minute à l’autre"}
+          {mins > 90 ? `vers ${new Date(at).toLocaleTimeString("fr-FR", { timeZone: "Europe/Paris", hour: "2-digit", minute: "2-digit" })}` : mins > 0 ? `≈ ${mins} min` : "D’une minute à l’autre"}
         </span>
       </p>
     </div>
@@ -195,7 +195,7 @@ export default function OrderPage() {
           ? "Désolé, nous n’avons pas pu accepter cette commande"
           : order.status === "completed"
             ? "Bon appétit !"
-            : `Merci ${order.customer.name.split(" ")[0]} ! ${order.slot === "ASAP" ? `Prévue vers ${eta.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })}` : `Prévue pour ${order.slot}`}.`}
+            : `Merci ${order.customer.name.split(" ")[0]} ! ${order.slot === "ASAP" ? `Prévue vers ${eta.toLocaleTimeString("fr-FR", { timeZone: "Europe/Paris", hour: "2-digit", minute: "2-digit" })}` : `Prévue pour ${order.slot}`}.`}
       </h1>
       {order.status === "rejected" ? (
         <p className="mt-4 text-muted">Vous n’avez rien payé. Pour toute question, appelez le restaurant{settings.phone ? <> au <a className="font-semibold underline" href={`tel:${settings.phone.replace(/[^\d+]/g, "")}`}>{settings.phone}</a></> : ""}.</p>

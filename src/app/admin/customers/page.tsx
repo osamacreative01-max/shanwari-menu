@@ -19,7 +19,7 @@ type Customer = {
   accountCreated: number | null;
 };
 
-const date = (t: number | null) => (t ? new Date(t).toLocaleDateString("fr-FR") : "");
+const date = (t: number | null) => (t ? new Date(t).toLocaleDateString("fr-FR", { timeZone: "Europe/Paris" }) : "");
 
 export default function Customers() {
   const [list, setList] = useState<Customer[] | null>(null);

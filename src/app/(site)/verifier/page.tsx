@@ -82,7 +82,7 @@ export default function VerifyReceipt() {
             <div>
               <p className="text-lg font-bold">Ticket authentique</p>
               <p className="mt-1">
-                Commande n° {result.number} du {new Date(result.createdAt).toLocaleString("fr-FR", { dateStyle: "long", timeStyle: "short" })}
+                Commande n° {result.number} du {new Date(result.createdAt).toLocaleString("fr-FR", { timeZone: "Europe/Paris", dateStyle: "long", timeStyle: "short" })}
               </p>
               <p>Total : <b>{money(result.total)}</b> · Commande {STATUS[result.status] ?? result.status}</p>
               {result.paid !== undefined && <p>{result.paid ? "Réglée au comptoir." : "Pas encore réglée."}</p>}
