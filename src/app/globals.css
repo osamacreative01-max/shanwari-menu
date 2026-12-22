@@ -237,8 +237,21 @@ body {
 /* endless photo strip */
 @keyframes marquee { to { transform: translateX(-50%); } }
 .marquee { animation: marquee 45s linear infinite; }
-.marquee-wrap:hover .marquee { animation-play-state: paused; }
+.marquee-wrap:hover .marquee, .marquee-wrap:focus-within .marquee { animation-play-state: paused; }
 
+
+/* rolling price digits */
+.roll-digit { display: inline-block; height: 1.2em; line-height: 1.2em; overflow: hidden; vertical-align: bottom; }
+.roll-strip { display: flex; flex-direction: column; transition: transform .55s cubic-bezier(.2,.8,.2,1); }
+.roll-strip > span { height: 1.2em; }
+
+/* tracking: a step tick pops in when the order reaches it */
+.step-check { animation: step-pop .45s cubic-bezier(.3,1.6,.5,1) both; }
+@keyframes step-pop { from { transform: scale(0); } to { transform: scale(1); } }
+
+/* FAQ: answer slides in when opened */
+.faq[open] .faq-answer { animation: faq-in .35s cubic-bezier(.2,.7,.2,1); }
+@keyframes faq-in { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
 
 /* hero extras */
 .spin-rev { animation: spin 40s linear infinite reverse; }
@@ -265,6 +278,7 @@ body {
     scroll-behavior: auto !important;
   }
   .reveal { opacity: 1; transform: none; }
+  .reviews-strip { overflow-x: auto; }
 }
 
 .no-scrollbar::-webkit-scrollbar { display: none; }

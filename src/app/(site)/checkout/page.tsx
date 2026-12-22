@@ -10,6 +10,7 @@ import { useHydrated, useStore } from "@/lib/store";
 import { cartSubtotal, cx, isPhone, money, isOpenNow, parsePostcode, pizzaDeal, timeSlots, vatIncluded, zoneFor } from "@/lib/utils";
 import { OrderTypeToggle } from "@/components/site/CartDrawer";
 import type { Promo } from "@/lib/types";
+import Rolling from "@/components/site/Rolling";
 
 /** Fills name, email and phone from the signed-in customer's account. */
 function AccountPrefill({ onUser }: { onUser: (v: { name: string; email: string; phone: string }) => void }) {
@@ -250,7 +251,7 @@ export default function Checkout() {
             {deal.discount > 0 && <div className="flex justify-between text-leaf"><dt className="flex items-center gap-1.5"><Tag className="h-3.5 w-3.5" />{deal.label}</dt><dd className="tabular-nums">−{money(deal.discount)}</dd></div>}
             {promoOff > 0 && <div className="flex justify-between text-leaf"><dt>Code {promoObj?.code}</dt><dd className="tabular-nums">−{money(promoOff)}</dd></div>}
             {orderType === "delivery" && <div className="flex justify-between"><dt>Livraison</dt><dd className="tabular-nums">{zone ? (deliveryFee ? money(deliveryFee) : "Gratuite") : "Code postal ?"}</dd></div>}
-            <div className="flex justify-between border-t border-line pt-3 text-lg font-bold"><dt>Total</dt><dd className="tabular-nums">{money(total)}</dd></div>
+            <div className="flex justify-between border-t border-line pt-3 text-lg font-bold"><dt>Total</dt><dd><Rolling cents={total} /></dd></div>
             <div className="flex justify-between text-xs text-muted"><dt>Dont TVA</dt><dd className="tabular-nums">{money(vat)}</dd></div>
           </dl>
           <button className="btn btn-primary mt-6 w-full" disabled={blocked || paying}>

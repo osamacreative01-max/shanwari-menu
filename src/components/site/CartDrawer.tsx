@@ -8,6 +8,7 @@ import { cartSubtotal, money, pizzaDeal } from "@/lib/utils";
 import { useDialog } from "./ItemDialog";
 import Photo from "./Photo";
 import type { MenuItem } from "@/lib/types";
+import Rolling from "@/components/site/Rolling";
 
 /**
  * "Une boisson ? Un dessert ?": up to four drinks or desserts the cart doesn't
@@ -184,12 +185,12 @@ export default function CartDrawer() {
             <div className="border-t border-line p-5">
               <div className="flex justify-between text-lg font-bold">
                 <span>Sous-total</span>
-                <span className="tabular-nums">{money(subtotal)}</span>
+                <Rolling cents={subtotal} />
               </div>
               {deal.discount > 0 && (
                 <div className="mt-1 flex justify-between font-semibold text-leaf">
                   <span>{deal.label}</span>
-                  <span className="tabular-nums">−{money(deal.discount)}</span>
+                  <span>−<Rolling cents={deal.discount} /></span>
                 </div>
               )}
               <p className="mt-1 text-xs text-muted">{type === "delivery" ? "Prix TTC. Livraison calculée selon votre code postal." : dealsOn ? "Prix TTC. À retirer au restaurant." : "Prix TTC."}</p>

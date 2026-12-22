@@ -314,6 +314,47 @@ export async function setOrderPaid(id: string, paid: boolean) {
   await writeFile(db);
 }
 
+/** Owner shows (or hides) a customer review on the home page. */
+export async function setFeedbackPublic(id: string, shown: boolean) {
+  if (usingSupabase) {
+    const rows: OrderRow[] = await sb(`/rest/v1/orders?id=eq.${encodeURIComponent(id)}&select=*`);
+    const fb = rows[0]?.data.feedback;
+    if (!fb) return false;
+    await sb(`/rest/v1/orders?id=eq.${encodeURIComponent(id)}`, { method: "PATCH", body: JSON.stringify({ data: { ...rows[0].data, feedback: { ...fb, public: shown } } }) });
+    return true;
+  }
+  const db = await readFile();
+  let found = false;
+  db.orders = (db.orders ?? []).map((o) => (o.id === id && o.feedback ? ((found = true), { ...o, feedback: { ...o.feedback, public: shown } }) : o));
+  await writeFile(db);
+  return found;
+}
+
+/** Reviews the owner chose to show on the site, newest first. Only a first name and initial leave the server. */
+export async function publicReviews(limit = 20) {
+  let orders: Order[];
+  if (usingSupabase) {
+    const rows: OrderRow[] = await sb(`/rest/v1/orders?select=*&data->feedback->>public=eq.true&order=created_at.desc&limit=${limit}`);
+    orders = rows.map(fromRow);
+  } else {
+    orders = ((await readFile()).orders ?? []).filter((o) => o.feedback?.public);
+  }
+  return orders
+    .filter((o) => o.feedback?.public && o.feedback.comment)
+    .sort((a, b) => b.feedback!.at - a.feedback!.at)
+    .slice(0, limit)
+    .map((o) => {
+      const [first = "", last = ""] = o.customer.name.trim().split(/\s+/);
+      return {
+        id: o.id.slice(0, 8),
+        rating: o.feedback!.rating,
+        comment: o.feedback!.comment!,
+        at: o.feedback!.at,
+        name: `${first.charAt(0).toUpperCase()}${first.slice(1).toLowerCase()}${last ? ` ${last.charAt(0).toUpperCase()}.` : ""}`,
+      };
+    });
+}
+
 /* ---------------- photo uploads ---------------- */
 
 export async function uploadImage(file: File): Promise<string> {

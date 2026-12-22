@@ -1,6 +1,15 @@
 import { connection } from "next/server";
 import { can, unauthorized } from "@/lib/server/auth";
-import { listOrdersBetween } from "@/lib/server/db";
+import { listOrdersBetween, setFeedbackPublic } from "@/lib/server/db";
+
+/** Shows or hides one review on the home page. */
+export async function PATCH(request: Request) {
+  if (!(await can("feedback"))) return unauthorized();
+  const { orderId, public: shown } = await request.json().catch(() => ({}));
+  if (typeof orderId !== "string" || typeof shown !== "boolean") return Response.json({ error: "Bad data." }, { status: 400 });
+  const ok = await setFeedbackPublic(orderId.slice(0, 40), shown);
+  return ok ? Response.json({ ok: true }) : Response.json({ error: "Review not found." }, { status: 404 });
+}
 
 /** Every rating customers left, newest first. */
 export async function GET() {

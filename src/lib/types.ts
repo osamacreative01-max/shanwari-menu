@@ -87,7 +87,7 @@ export type Order = {
   };
   allergyNote?: string;
   userId?: string; // Clerk user who placed it, when signed in
-  feedback?: { rating: number; comment?: string; at: number }; // left by the customer after the order
+  feedback?: { rating: number; comment?: string; at: number; public?: boolean }; // left by the customer after the order; public = owner chose to show it on the home page
   source?: "online" | "counter" | "table"; // counter = taken by staff in the shop; table = QR code on a table
   dineIn?: boolean; // counter order eaten on site (sur place)
   table?: string; // table number, for sur place

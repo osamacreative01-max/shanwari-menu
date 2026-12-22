@@ -7,6 +7,42 @@ import { useHydrated, useStore } from "@/lib/store";
 import { cx, money } from "@/lib/utils";
 import type { Order, OrderStatus } from "@/lib/types";
 
+/** Time the order should be ready or at the door: the chosen slot, or order time + the usual minutes. */
+function etaOf(order: Order, minutes: number) {
+  if (order.slot && order.slot !== "ASAP" && /^\d{1,2}:\d{2}$/.test(order.slot)) {
+    const [h, m] = order.slot.split(":").map(Number);
+    const d = new Date(order.createdAt);
+    d.setHours(h, m, 0, 0);
+    if (d.getTime() < order.createdAt - 3_600_000) d.setDate(d.getDate() + 1); // slot after midnight
+    return d.getTime();
+  }
+  return order.createdAt + minutes * 60_000;
+}
+
+/** "≈ 12 min" counting down every 15 s; past the time it says it is nearly there. */
+function Countdown({ at, label }: { at: number; label: string }) {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const t = setInterval(() => setNow(Date.now()), 15_000);
+    return () => clearInterval(t);
+  }, []);
+  const mins = Math.ceil((at - now) / 60_000);
+  return (
+    <div className="mt-8 flex items-center gap-4 rounded-[22px] bg-ink p-5 text-white" aria-live="polite">
+      <span className="relative grid h-14 w-14 shrink-0 place-items-center rounded-full bg-ember">
+        <span className="absolute inset-0 animate-ping rounded-full bg-ember/50 [animation-duration:2.4s]" aria-hidden />
+        <span className="relative font-display text-xl font-semibold tabular-nums">{mins > 0 ? mins : "…"}</span>
+      </span>
+      <p>
+        <span className="block text-sm text-white/70">{label}</span>
+        <span className="font-display text-2xl font-semibold">
+          {mins > 90 ? `vers ${new Date(at).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })}` : mins > 0 ? `≈ ${mins} min` : "D’une minute à l’autre"}
+        </span>
+      </p>
+    </div>
+  );
+}
+
 /** Fetches the order from the server and checks again every 5 seconds. undefined = loading, null = not found. */
 function useTrackedOrder(id?: string) {
   const [order, setOrder] = useState<Order | null | undefined>(undefined);
@@ -114,6 +150,7 @@ function Feedback({ order }: { order: Order }) {
       </div>
       <label htmlFor="fb" className="label mt-4">Un commentaire ? (facultatif)</label>
       <textarea id="fb" rows={3} maxLength={500} className="field" value={comment} onChange={(e) => setComment(e.target.value)} placeholder="Goût, cuisson, livraison…" />
+      <p className="mt-1.5 text-xs text-muted">Votre commentaire peut être affiché sur notre site, avec votre prénom et l’initiale de votre nom seulement.</p>
       {error && <p role="alert" className="mt-2 text-sm font-semibold text-ember-dark">{error}</p>}
       <button className="btn btn-primary mt-4" disabled={busy}>{busy ? "Envoi…" : "Envoyer mon avis"}</button>
     </form>
@@ -145,7 +182,10 @@ export default function OrderPage() {
 
   const steps = FLOW[order.dineIn ? "table" : order.type];
   const idx = steps.findIndex((x) => x.s === order.status);
-  const eta = new Date(order.createdAt + (order.type === "delivery" ? settings.deliveryMinutes : settings.prepMinutes) * 60000);
+  const etaAt = etaOf(order, order.type === "delivery" ? settings.deliveryMinutes : settings.prepMinutes);
+  const eta = new Date(etaAt);
+  const waitLabel = order.dineIn ? "Servie à votre table dans" : order.type === "delivery" ? (order.status === "out" ? "Le livreur arrive dans" : "Livrée chez vous dans") : "Prête à retirer dans";
+  const counting = order.status !== "rejected" && order.status !== "completed" && !(order.status === "ready" && !order.dineIn);
 
   return (
     <section className="wrap max-w-3xl py-16">
@@ -160,22 +200,42 @@ export default function OrderPage() {
       {order.status === "rejected" ? (
         <p className="mt-4 text-muted">Vous n’avez rien payé. Pour toute question, appelez le restaurant{settings.phone ? <> au <a className="font-semibold underline" href={`tel:${settings.phone.replace(/[^\d+]/g, "")}`}>{settings.phone}</a></> : ""}.</p>
       ) : (
-        <ol className="mt-10 space-y-0" aria-label="Avancement de la commande">
-          {steps.map((step, i) => {
-            const done = i <= idx;
-            return (
-              <li key={step.s} className="flex gap-4">
-                <div className="flex flex-col items-center">
-                  <span className={cx("grid h-9 w-9 place-items-center rounded-full border-2", done ? "border-ember bg-ember text-white" : "border-line bg-white")}>
-                    {done && <Check className="h-4 w-4" />}
-                  </span>
-                  {i < steps.length - 1 && <span className={cx("h-10 w-0.5", i < idx ? "bg-ember" : "bg-line")} />}
-                </div>
-                <p className={cx("pt-1.5 text-lg", i === idx ? "font-bold" : done ? "" : "text-muted")}>{step.label}</p>
-              </li>
-            );
-          })}
-        </ol>
+        <>
+          {counting && <Countdown at={etaAt} label={waitLabel} />}
+          <ol className="mt-10 space-y-0" aria-label="Avancement de la commande">
+            {steps.map((step, i) => {
+              const done = i <= idx;
+              const current = i === idx && order.status !== "completed";
+              return (
+                <li key={step.s} className="flex gap-4" aria-current={current ? "step" : undefined}>
+                  <div className="flex flex-col items-center">
+                    <span
+                      className={cx(
+                        "relative grid h-9 w-9 place-items-center rounded-full border-2 transition-colors duration-500",
+                        done ? "border-ember bg-ember text-white" : "border-line bg-white",
+                      )}
+                    >
+                      {current && <span className="absolute -inset-1.5 animate-ping rounded-full border-2 border-ember/40 [animation-duration:2s]" aria-hidden />}
+                      {done && <Check className="step-check h-4 w-4" />}
+                    </span>
+                    {i < steps.length - 1 && (
+                      <span className="relative h-10 w-0.5 overflow-hidden bg-line">
+                        <span
+                          className="absolute inset-0 origin-top bg-ember transition-transform duration-700 ease-out"
+                          style={{ transform: `scaleY(${i < idx ? 1 : 0})` }}
+                        />
+                      </span>
+                    )}
+                  </div>
+                  <p className={cx("pt-1.5 text-lg transition-colors", i === idx ? "font-bold" : done ? "" : "text-muted")}>
+                    {step.label}
+                    {current && <span className="ml-2 inline-block rounded-full bg-ember/10 px-2.5 py-0.5 align-middle text-xs font-bold text-ember">En cours</span>}
+                  </p>
+                </li>
+              );
+            })}
+          </ol>
+        </>
       )}
       {order.status !== "rejected" && order.status !== "completed" && (
         <div className="mt-10 grid gap-3 sm:grid-cols-2">

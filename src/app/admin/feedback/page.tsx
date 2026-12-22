@@ -15,6 +15,7 @@ type Feedback = {
   rating: number;
   comment?: string;
   at: number;
+  public?: boolean;
 };
 
 function Stars({ n, size = "h-4 w-4" }: { n: number; size?: string }) {
@@ -46,11 +47,23 @@ export default function FeedbackPage() {
   const avg = all.length ? all.reduce((s, f) => s + f.rating, 0) / all.length : 0;
   const counts = [5, 4, 3, 2, 1].map((n) => ({ n, c: all.filter((f) => f.rating === n).length }));
   const shown = filter ? all.filter((f) => f.rating === filter) : all;
+  const onSite = all.filter((f) => f.public).length;
+
+  const setPublic = async (f: Feedback, value: boolean) => {
+    setList((l) => l && l.map((x) => (x.orderId === f.orderId ? { ...x, public: value } : x)));
+    const r = await fetch("/api/admin/feedback", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ orderId: f.orderId, public: value }) }).catch(() => null);
+    if (!r?.ok) {
+      setList((l) => l && l.map((x) => (x.orderId === f.orderId ? { ...x, public: !value } : x)));
+      setError("Couldn’t save. Try again.");
+    }
+  };
 
   return (
     <div className="max-w-4xl">
       <h1 className="font-display text-4xl font-semibold">Feedback</h1>
-      <p className="mt-1 text-muted">Customers can rate an order once it is delivered or collected.</p>
+      <p className="mt-1 text-muted">
+        Customers can rate an order once it is delivered or collected. Tick <b>Show on website</b> on the reviews you want in the home page strip (first name and initial only). {onSite} shown now.
+      </p>
 
       {error && <p role="alert" className="mt-6 rounded-2xl bg-red-600 p-4 text-sm font-semibold text-white">{error}</p>}
       {!list && !error && <p className="mt-8 text-muted">Loading…</p>}
@@ -92,6 +105,12 @@ export default function FeedbackPage() {
               <span className="text-xs text-muted">{new Date(f.at).toLocaleString("fr-FR", { dateStyle: "medium", timeStyle: "short" })}</span>
             </div>
             {f.comment ? <p className="mt-3">« {f.comment} »</p> : <p className="mt-3 text-sm text-muted">No comment.</p>}
+            {f.comment && (
+              <label className="mt-3 flex w-fit cursor-pointer items-center gap-2 rounded-full border border-line px-3 py-1.5 text-xs font-bold">
+                <input type="checkbox" className="h-4 w-4 accent-ember" checked={!!f.public} onChange={(e) => setPublic(f, e.target.checked)} />
+                Show on website
+              </label>
+            )}
             <p className="mt-3 text-xs text-muted">
               Order #{f.number} · {f.customer}
               {f.phone && (

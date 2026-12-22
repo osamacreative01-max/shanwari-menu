@@ -7,6 +7,7 @@ import { useStore } from "@/lib/store";
 import { money } from "@/lib/utils";
 import Photo from "./Photo";
 import type { MenuItem } from "@/lib/types";
+import Rolling from "@/components/site/Rolling";
 
 export const useDialog = create<{ itemId: string | null; open: (id: string) => void; close: () => void }>((set) => ({
   itemId: null,
@@ -155,7 +156,7 @@ function Body({ item }: { item: MenuItem }) {
             </button>
           </div>
           <button className="btn btn-primary min-w-0 flex-1 !px-4" disabled={!item.available || !!missing} onClick={add}>
-            {missing ? <span className="truncate">Choisissez : {missing.label}</span> : item.available ? <span className="truncate">Ajouter<span className="hidden sm:inline"> au panier</span> · {money(unit * qty)}</span> : "Épuisé aujourd’hui"}
+            {missing ? <span className="truncate">Choisissez : {missing.label}</span> : item.available ? <span className="truncate">Ajouter<span className="hidden sm:inline"> au panier</span> · <Rolling cents={unit * qty} /></span> : "Épuisé aujourd’hui"}
           </button>
         </div>
       </div>

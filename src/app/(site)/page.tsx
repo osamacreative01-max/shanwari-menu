@@ -11,6 +11,8 @@ import HeroSlider from "@/components/site/HeroSlider";
 import Photo from "@/components/site/Photo";
 import Brush from "@/components/site/Brush";
 import { useDialog } from "@/components/site/ItemDialog";
+import Reviews from "@/components/site/Reviews";
+import Faq from "@/components/site/Faq";
 
 const CATEGORIES = [
   { id: "pizzas-tomate", title: "Pizzas", line: "Plus de 45 recettes, en Junior, Senior ou Mega.", image: "/img/watan/pizza.png" },
@@ -207,6 +209,8 @@ export default function Home() {
         </div>
       </section>
 
+      <Reviews />
+
       {/* TROIS POINTS */}
       <section className="bg-white py-20">
         <div className="wrap grid gap-10 text-center md:grid-cols-3">
@@ -274,6 +278,8 @@ export default function Home() {
           <Link href="/allergens" className="btn btn-primary mt-10">Tableau des allergènes <ArrowRight className="h-4 w-4" /></Link>
         </div>
       </section>
+
+      <Faq />
     </>
   );
 }
