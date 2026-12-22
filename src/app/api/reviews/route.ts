@@ -5,7 +5,7 @@ import { publicReviews } from "@/lib/server/db";
 export async function GET() {
   await connection();
   try {
-    return Response.json({ reviews: await publicReviews() }, { headers: { "Cache-Control": "public, s-maxage=300, stale-while-revalidate=600" } });
+    return Response.json({ reviews: await publicReviews() }, { headers: { "Cache-Control": "public, s-maxage=60, stale-while-revalidate=60" } });
   } catch {
     return Response.json({ reviews: [] });
   }
