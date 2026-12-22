@@ -259,7 +259,7 @@ export default function MenuAdmin() {
                     <tr key={m.id} className="border-t border-line">
                       <td className="p-3">
                         <div className="flex items-center gap-3">
-                          <span className="relative h-12 w-12 shrink-0 overflow-hidden rounded-xl bg-paper"><Photo src={m.image} alt="" sizes="48px" /></span>
+                          <span className="relative h-12 w-12 shrink-0 overflow-hidden rounded-xl bg-paper"><Photo src={m.image} alt="" category={m.categoryId} sizes="48px" /></span>
                           <div>
                             <p className="font-bold">{m.name}</p>
                             <p className="text-xs text-muted">{m.featured ? "On home page" : "\u00a0"}</p>

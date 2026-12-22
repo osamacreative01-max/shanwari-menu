@@ -63,7 +63,7 @@ export default function MenuPage() {
               type="search"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Rechercher un plat"
+              placeholder="Rechercher…"
               className="h-11 w-full rounded-full border border-line bg-white pl-10 pr-9 text-sm outline-none focus:border-ink/50 [&::-webkit-search-cancel-button]:hidden"
             />
             {query && (

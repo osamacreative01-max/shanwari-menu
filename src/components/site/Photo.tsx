@@ -1,5 +1,21 @@
 import Image from "next/image";
-import { UtensilsCrossed } from "lucide-react";
+import { createElement } from "react";
+import { CakeSlice, CupSoda, Drumstick, GlassWater, Hamburger, IceCreamCone, Milk, Pizza, Salad, Sandwich, Soup, UtensilsCrossed, Zap, type LucideIcon } from "lucide-react";
+
+/** Icon for a dish that has no photo yet: from its name first, then its category. */
+function iconFor(name: string, category = ""): LucideIcon {
+  const n = name.toLowerCase();
+  if (/glace|häagen|haagen|ice/.test(n)) return IceCreamCone;
+  if (/milkshake|shake/.test(n)) return Milk;
+  if (/red bull|energy/.test(n)) return Zap;
+  if (/bouteille|eau|1,25|1\.5/.test(n)) return GlassWater;
+  if (category.startsWith("pizza")) return Pizza;
+  const byCategory: Record<string, LucideIcon> = {
+    desserts: CakeSlice, boissons: CupSoda, burgers: Hamburger, sandwichs: Sandwich, tacos: Sandwich,
+    crousty: Drumstick, "tex-mex": Drumstick, pates: Soup, salades: Salad,
+  };
+  return byCategory[category] ?? UtensilsCrossed;
+}
 
 /**
  * Local photos (/img/...) go through next/image for resizing and lazy loading.
@@ -12,19 +28,25 @@ export default function Photo({
   sizes = "(min-width: 1024px) 33vw, 100vw",
   className = "",
   priority = false,
+  category,
 }: {
   src: string;
   alt: string;
   sizes?: string;
   className?: string;
   priority?: boolean;
+  /** Category id, so a dish without a photo shows a fitting icon. */
+  category?: string;
 }) {
-  if (!src)
+  if (!src) {
     return (
-      <div role="img" aria-label={alt} className="absolute inset-0 grid place-items-center bg-[radial-gradient(circle_at_50%_40%,#fff3ee,#f6e3da)]">
-        <UtensilsCrossed className="h-10 w-10 text-ember/40" />
+      <div {...(alt ? { role: "img", "aria-label": alt } : { "aria-hidden": true })} className="no-photo absolute inset-0 grid place-items-center overflow-hidden">
+        <span aria-hidden className="no-photo-ring grid aspect-square w-[42%] max-w-36 min-w-12 place-items-center rounded-full bg-white shadow-[0_12px_30px_-12px_rgba(202,14,4,0.35)]">
+          {createElement(iconFor(alt, category), { className: "h-1/2 w-1/2 text-ember", strokeWidth: 1.6 })}
+        </span>
       </div>
     );
+  }
 
   const cutout = /\.png($|\?)/i.test(src);
   const fit = cutout ? "object-contain p-[8%] drop-shadow-[0_18px_18px_rgba(0,0,0,0.25)]" : "object-cover";

@@ -81,8 +81,8 @@ function Body({ item }: { item: MenuItem }) {
 
   return (
     <div className="grid max-h-[92vh] grid-cols-[minmax(0,1fr)] overflow-y-auto md:grid-cols-2 md:overflow-hidden">
-      <div className="relative h-[280px] overflow-hidden bg-paper md:h-full md:min-h-[560px]">
-        <Photo src={item.image} alt={item.name} sizes="(min-width: 768px) 50vw, 100vw" className="kenburns" priority />
+      <div className={`relative overflow-hidden bg-paper md:h-full md:min-h-[560px] ${item.image ? "h-[280px]" : "h-[180px]"}`}>
+        <Photo src={item.image} alt={item.name} category={item.categoryId} sizes="(min-width: 768px) 50vw, 100vw" className="kenburns" priority />
       </div>
       <div className="flex flex-col md:max-h-[92vh] md:overflow-y-auto">
         <div className="flex-1 p-6 md:p-8">

@@ -15,7 +15,7 @@ export default function DishCard({ item }: { item: MenuItem }) {
       aria-label={`${item.name}, ${money(item.price)}${item.available ? "" : ", épuisé"}`}
     >
       <div className="relative aspect-[4/3] w-full overflow-hidden bg-paper">
-        <Photo src={item.image} alt={item.name} sizes="(min-width: 1280px) 25vw, (min-width: 640px) 50vw, 100vw" className="zoom-img" />
+        <Photo src={item.image} alt={item.name} category={item.categoryId} sizes="(min-width: 1280px) 25vw, (min-width: 640px) 50vw, 100vw" className="zoom-img" />
         {!item.available && <span className="absolute left-4 top-4 rounded-full bg-ink px-3 py-1 text-xs font-bold text-white">Épuisé aujourd’hui</span>}
         <span className="absolute bottom-3 right-3 rounded-full bg-white px-3 py-1.5 text-sm font-bold text-ink shadow">{item.options.some((g) => g.choices.some((c) => c.price > 0)) ? "dès " : ""}{money(item.price)}</span>
       </div>

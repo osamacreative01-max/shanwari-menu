@@ -50,7 +50,7 @@ function Upsell() {
         {picks.map((m) => (
           <li key={m.id} className="w-32 shrink-0 overflow-hidden rounded-2xl bg-white shadow-sm">
             <div className="relative h-20">
-              <Photo src={m.image} alt={m.name} sizes="128px" />
+              <Photo src={m.image} alt={m.name} category={m.categoryId} sizes="128px" />
             </div>
             <div className="p-2">
               <p className="line-clamp-2 text-xs font-bold leading-tight">{m.name}</p>

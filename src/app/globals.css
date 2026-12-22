@@ -240,6 +240,13 @@ body {
 .marquee-wrap:hover .marquee, .marquee-wrap:focus-within .marquee { animation-play-state: paused; }
 
 
+/* dish without a photo yet: warm tile, soft rings, the category icon */
+.no-photo {
+  background:
+    radial-gradient(circle at 50% 50%, transparent 0 28%, rgba(202,14,4,.07) 28.5% 29.5%, transparent 30% 40%, rgba(202,14,4,.05) 40.5% 41.5%, transparent 42%),
+    radial-gradient(circle at 30% 20%, #fff7f1, #f7e2d6 70%);
+}
+
 /* rolling price digits */
 .roll-digit, .roll-char { display: inline-block; height: 1.2em; line-height: 1.2em; }
 .roll-digit { position: relative; overflow: hidden; }
